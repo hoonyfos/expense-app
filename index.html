@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>지출 내역서</title>
+
+  <!-- 가장 인기 있는 모던 한글 폰트: Pretendard & Noto Sans KR 로드 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind 폰트 및 커스텀 파스텔 컬러 설정
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', '"Noto Sans KR"', 'sans-serif'],
+          },
+          colors: {
+            pastel: {
+              cream: '#FDFBF7',
+              lavender: '#F4F1FF',
+              mint: '#EFFBF7',
+              sky: '#F0F7FF',
+              rose: '#FFF2F5',
+              peach: '#FFF6EE',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- 100% 오프라인 실행을 위한 내장 스타일 폴백 (인터넷이 끊겨도 기본 레이아웃 유지) -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+      background: linear-gradient(135deg, #FFF4F7 0%, #F7F5FF 50%, #EFF8FF 100%);
+      color: #334155;
+      line-height: 1.5;
+    }
+    input, button, select { font-family: inherit; }
+    button { cursor: pointer; border: none; }
+    .hidden { display: none !important; }
+    .inline-flex { display: inline-flex; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .md\:flex-row { flex-direction: row; }
+      .md\:items-center { align-items: center; }
+      .md\:justify-between { justify-content: space-between; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .lg\:gap-8 { gap: 2rem; }
+    }
+    .max-w-7xl { max-width: 80rem; margin-left: auto; margin-right: auto; }
+    .w-full { width: 100%; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .font-bold { font-weight: 700; }
+    .font-semibold { font-weight: 600; }
+    .font-medium { font-weight: 500; }
+    .bg-blue-700 { background-color: #1d4ed8; }
+    .bg-blue-800\/90 { background-color: rgba(30, 64, 175, 0.9); }
+    .bg-blue-900 { background-color: #1e3a8a; }
+    .text-white { color: #ffffff; }
+    @media print {
+      body { background: #ffffff !important; }
+      button, form { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#FFF4F7] via-[#F7F5FF] to-[#EFF8FF] font-sans text-slate-700 antialiased selection:bg-purple-200 selection:text-purple-900">
+
+  <!-- 메인 컨테이너 -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- 1. 최상단 구역: 이번 달 각자의 지출 줄이기 목표 (진한 파란색 바탕 + 흰색 글씨) -->
+    <section
+      aria-label="이번 달 각자의 지출 줄이기 목표"
+      class="bg-blue-700 border border-blue-800 text-white rounded-3xl shadow-md p-5 sm:p-7 mb-6 sm:mb-8"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-900 text-white text-base font-bold">
+            🎯
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold text-white tracking-tight">
+            이번 달 각자의 지출 줄이기 목표
+          </h2>
+        </div>
+        <span class="text-xs font-medium text-blue-100">
+          입력 후 엔터 또는 바깥 영역을 누르면 내 PC에 자동 저장됩니다
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 나 지출 줄이기 목표 칸 -->
+        <div class="bg-blue-800/90 border border-blue-500/70 rounded-2xl p-4">
+          <label
+            for="goalInputMe"
+            id="goalLabelMe"
+            class="block text-xs sm:text-sm font-bold text-white mb-2"
+          >
+            💙 나의 이번 달 지출 줄이기 목표
+          </label>
+          <input
+            id="goalInputMe"
+            type="text"
+            placeholder="예: 배달음식 주 1회 이하로 줄이고 커피값 아끼기"
+            aria-label="나의 이번 달 지출 줄이기 목표"
+            oninput="handleGoalInputLive('me', this.value)"
+            onchange="updateSavingGoal('me', this.value)"
+            class="w-full bg-blue-900 border border-blue-400/60 focus:border-white rounded-xl px-3.5 py-2.5 text-sm sm:text-base font-semibold text-white placeholder:text-blue-200/80 focus:outline-none transition"
+          />
+        </div>
+
+        <!-- 여자친구 지출 줄이기 목표 칸 -->
+        <div class="bg-blue-800/90 border border-blue-500/70 rounded-2xl p-4">
+          <label
+            for="goalInputGf"
+            id="goalLabelGf"
+            class="block text-xs sm:text-sm font-bold text-white mb-2"
+          >
+            💖 여자친구의 이번 달 지출 줄이기 목표
+          </label>
+          <input
+            id="goalInputGf"
+            type="text"
+            placeholder="예: 불필요한 온라인 쇼핑 참기 & 택시비 줄이기"
+            aria-label="여자친구의 이번 달 지출 줄이기 목표"
+            oninput="handleGoalInputLive('gf', this.value)"
+            onchange="updateSavingGoal('gf', this.value)"
+            class="w-full bg-blue-900 border border-blue-400/60 focus:border-white rounded-xl px-3.5 py-2.5 text-sm sm:text-base font-semibold text-white placeholder:text-blue-200/80 focus:outline-none transition"
+          />
+        </div>
+      </div>
+
+      <!-- 목표 달성 시 공동 보상 칸 (둘이 함께 받는 보상) -->
+      <div class="mt-4 bg-blue-800/90 border border-amber-300/60 rounded-2xl p-4">
+        <label
+          for="goalRewardInput"
+          class="block text-xs sm:text-sm font-bold text-amber-200 mb-2"
+        >
+          🎁 목표 달성 시 공동 보상 (둘이 함께 받는 보상)
+        </label>
+        <input
+          id="goalRewardInput"
+          type="text"
+          placeholder="예: 함께 맛있는 오마카세 가기, 근교 호캉스, 커플 아이템 맞추기"
+          aria-label="목표 달성 시 공동 보상"
+          oninput="handleGoalInputLive('reward', this.value)"
+          onchange="updateSavingGoal('reward', this.value)"
+          class="w-full bg-blue-900 border border-amber-300/50 focus:border-amber-200 rounded-xl px-3.5 py-2.5 text-sm sm:text-base font-semibold text-white placeholder:text-blue-200/80 focus:outline-none transition"
+        />
+      </div>
+    </section>
+
+    <!-- 2. 신규 구역: 매달 각자의 자산 성장 추이 그래프 (최신 1년) -->
+    <section
+      aria-label="매달 각자의 자산 성장 추이 그래프"
+      class="bg-white/85 backdrop-blur-md border border-white rounded-3xl shadow-sm p-5 sm:p-7 mb-6 sm:mb-8"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100/80 text-indigo-700 text-xs font-bold mb-1.5">
+            <span>📈 월별 자산 성장 리포트 (최신 1년)</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">
+            매달 각자의 자산 성장 선 그래프
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            각자의 자산 추이를 개별 선 그래프로 확인하며, <strong class="text-rose-600">상승이 없거나 줄어든 달(빨간색 표시)</strong>을 클릭하면 사유 메모를 기록할 수 있습니다.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+          <span id="chartTotalCombinedPill" class="text-xs font-bold px-3 py-1.5 rounded-2xl bg-purple-100 text-purple-800">
+            합산 총 자산 125,437,652원
+          </span>
+          <span id="assetChartPeriodBadge" class="text-xs font-semibold px-3 py-1.5 rounded-2xl bg-indigo-50 text-indigo-700">
+            첫 달 기록 중 (1개월)
+          </span>
+          <button
+            type="button"
+            id="toggleAssetChartBtn"
+            onclick="toggleSectionCollapse('assetChart')"
+            class="text-xs font-semibold px-3 py-1.5 rounded-2xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 transition active:scale-95"
+          >
+            🙈 그래프 숨기기
+          </button>
+        </div>
+      </div>
+
+      <!-- 각자 개별 선 그래프 2단 컨테이너 -->
+      <div id="assetGrowthChartBody" class="mt-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
+          <!-- 왼쪽: 나 개별 선 그래프 카드 -->
+          <div class="bg-[#F4F9FF]/90 border border-sky-200/80 rounded-3xl p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <p id="chartMeNameLabel" class="text-sm sm:text-base font-bold text-sky-900">💙 나의 자산 추이</p>
+                <span id="chartMeDeltaBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-200/80 text-sky-900">
+                  첫 달 기록
+                </span>
+              </div>
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                <p id="chartMeLatestAmount" class="text-xl sm:text-2xl font-extrabold text-sky-950">125,437,652원</p>
+                <p id="chartMeSubNote" class="text-[11px] text-sky-700/80">적금 0원 · 투자 125,437,652원</p>
+              </div>
+
+              <!-- 나 선 그래프 SVG -->
+              <div id="assetLineChartMeContainer" class="w-full bg-white/90 border border-sky-100 rounded-2xl p-2.5 sm:p-3 overflow-x-auto">
+                <!-- JavaScript로 선 그래프가 렌더링됩니다 -->
+              </div>
+            </div>
+
+            <!-- 평소엔 숨겨져 있다가 빨간색 달을 클릭하면 열리는 사유 메모 칸 -->
+            <div id="assetMemoDrawerMe" class="hidden mt-3"></div>
+          </div>
+
+          <!-- 오른쪽: 여자친구 개별 선 그래프 카드 -->
+          <div class="bg-[#FFF5F7]/90 border border-rose-200/80 rounded-3xl p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <p id="chartGfNameLabel" class="text-sm sm:text-base font-bold text-rose-900">💖 여자친구의 자산 추이</p>
+                <span id="chartGfDeltaBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-200/80 text-rose-900">
+                  첫 달 기록
+                </span>
+              </div>
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                <p id="chartGfLatestAmount" class="text-xl sm:text-2xl font-extrabold text-rose-950">0원</p>
+                <p id="chartGfSubNote" class="text-[11px] text-rose-700/80">적금 0원 · 투자 0원</p>
+              </div>
+
+              <!-- 여자친구 선 그래프 SVG -->
+              <div id="assetLineChartGfContainer" class="w-full bg-white/90 border border-rose-100 rounded-2xl p-2.5 sm:p-3 overflow-x-auto">
+                <!-- JavaScript로 선 그래프가 렌더링됩니다 -->
+              </div>
+            </div>
+
+            <!-- 평소엔 숨겨져 있다가 빨간색 달을 클릭하면 열리는 사유 메모 칸 -->
+            <div id="assetMemoDrawerGf" class="hidden mt-3"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3 px-1 text-[11px] text-slate-400">
+          <span class="inline-flex items-center gap-1.5 text-rose-500 font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+            빨간색 점 또는 월 이름을 클릭하면 자산 정체·감소 사유 메모를 작성하거나 확인할 수 있습니다.
+          </span>
+          <span>* 최대 최근 12개월 표시 · 하단 자산 현황 수정 시 실시간 반영</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 상단 헤더 및 두 사람 합산 요약 영역 -->
+    <header class="bg-white/80 backdrop-blur-md border border-white rounded-3xl shadow-sm p-6 sm:p-8 mb-6 sm:mb-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-purple-100/80 text-purple-700 text-xs font-semibold mb-2">
+            <span>💻 PC 전용 오프라인 가계부 앱</span>
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 pl-2 border-l border-purple-200 text-emerald-700">
+              <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span id="syncStatusText">내 PC 영구 저장됨 (종료 후에도 유지)</span>
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-800 tracking-tight">
+            지출 내역서
+          </h1>
+          <!-- 작성 월 / 메모 수정 가능 입력창 -->
+          <div class="mt-2 flex items-center gap-2">
+            <input
+              id="sheetSubtitle"
+              type="text"
+              value="2026년 12월 우리 둘의 수입 · 고정비 · 저축 관리"
+              aria-label="지출 내역서 부제목"
+              class="w-full sm:w-96 bg-purple-50/60 hover:bg-purple-50 focus:bg-white border border-transparent focus:border-purple-300 rounded-xl px-3 py-1.5 text-sm text-slate-600 focus:outline-none transition"
+            />
+          </div>
+        </div>
+
+        <!-- 상단 유틸리티 버튼 그룹 -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button
+            type="button"
+            id="globalToggleDetailsBtn"
+            onclick="toggleAllDetails()"
+            title="세부 내역을 숨기고 각 구역의 최종 현황만 한눈에 봅니다"
+            class="px-3.5 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold shadow-2xs transition active:scale-95"
+          >
+            🙈 세부 내역 숨기기
+          </button>
+          <button
+            type="button"
+            onclick="exportBackupJson()"
+            title="내 컴퓨터 다운로드 폴더에 백업 파일 저장"
+            class="px-3.5 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs sm:text-sm font-semibold transition active:scale-95"
+          >
+            💾 PC 백업 저장
+          </button>
+          <label
+            title="저장해둔 백업(.json) 파일 불러오기"
+            class="px-3.5 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs sm:text-sm font-semibold transition active:scale-95 cursor-pointer"
+          >
+            📂 백업 불러오기
+            <input
+              type="file"
+              accept=".json,application/json"
+              onchange="importBackupJson(event)"
+              class="hidden"
+            />
+          </label>
+          <button
+            type="button"
+            onclick="loadSampleData()"
+            class="px-3.5 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition active:scale-95"
+          >
+            ✨ 기본 내역 복원
+          </button>
+          <button
+            type="button"
+            onclick="copySummaryToClipboard()"
+            class="px-3.5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-semibold transition active:scale-95"
+          >
+            📋 카톡 요약 복사
+          </button>
+          <div id="resetControlGroup" class="inline-flex items-center">
+            <button
+              type="button"
+              id="resetTriggerBtn"
+              onclick="toggleResetConfirm(true)"
+              class="px-3.5 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-semibold transition active:scale-95"
+            >
+              🗑️ 비우기
+            </button>
+            <div id="resetConfirmBox" class="hidden items-center gap-1.5 bg-rose-100/90 px-3 py-1.5 rounded-2xl">
+              <span class="text-xs font-semibold text-rose-700">이번 달 비울까요?</span>
+              <button
+                type="button"
+                onclick="clearAllData()"
+                class="px-2.5 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition"
+              >
+                확인
+              </button>
+              <button
+                type="button"
+                onclick="toggleResetConfirm(false)"
+                class="px-2.5 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-600 text-xs font-semibold transition"
+              >
+                취소
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 매달 쭉 이어서 쓰는 월별 장부 전환 바 -->
+      <div class="mt-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-purple-50/90 via-pink-50/70 to-sky-50/90 border border-purple-100/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-purple-800 bg-white/90 px-3 py-1.5 rounded-xl shadow-2xs">
+            📅 월별 장부 이어쓰기
+          </span>
+          <select
+            id="monthSelector"
+            aria-label="월별 장부 선택"
+            onchange="switchMonth(this.value)"
+            class="bg-white border border-purple-200 focus:border-purple-400 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none transition"
+          >
+            <!-- JavaScript로 월 목록 렌더링 -->
+          </select>
+          <span id="monthCountIndicator" class="text-xs text-slate-500">총 1개월 보관 중</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="createNextMonth()"
+            class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-2xs transition active:scale-95"
+          >
+            ➕ 다음 달 이어서 만들기 (고정내역·자산 복사)
+          </button>
+          <div id="deleteMonthControlGroup" class="hidden inline-flex items-center">
+            <button
+              type="button"
+              id="deleteMonthTriggerBtn"
+              onclick="toggleDeleteMonthConfirm(true)"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold transition active:scale-95"
+            >
+              현재 월 삭제
+            </button>
+            <div id="deleteMonthConfirmBox" class="hidden items-center gap-1.5 bg-rose-100 px-2.5 py-1 rounded-xl">
+              <span class="text-xs font-semibold text-rose-700">삭제할까요?</span>
+              <button
+                type="button"
+                onclick="deleteCurrentMonth()"
+                class="px-2 py-0.5 rounded-lg bg-rose-500 text-white text-xs font-bold"
+              >
+                확인
+              </button>
+              <button
+                type="button"
+                onclick="toggleDeleteMonthConfirm(false)"
+                class="px-2 py-0.5 rounded-lg bg-white text-slate-600 text-xs font-semibold"
+              >
+                취소
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 두 사람 합산 요약 바 -->
+      <div class="mt-6 pt-6 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-600 flex items-center gap-1.5">
+            <span>📊 두 사람 합산 요약</span>
+          </h2>
+          <span id="combinedSavingsRate" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">
+            합산 저축률 55%
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-[#F0F7FF] border border-sky-100 rounded-2xl p-4">
+            <p class="text-xs font-medium text-sky-700/80 mb-1">1. 합산 수입</p>
+            <p id="totalCombinedIncome" class="text-lg sm:text-xl font-bold text-sky-900">8,160,000원</p>
+          </div>
+          <div class="bg-[#FFF4EE] border border-orange-100 rounded-2xl p-4">
+            <p class="text-xs font-medium text-orange-700/80 mb-1">2. 합산 고정비</p>
+            <p id="totalCombinedFixed" class="text-lg sm:text-xl font-bold text-orange-900">3,660,000원</p>
+          </div>
+          <div class="bg-[#EFFBF6] border border-emerald-100 rounded-2xl p-4">
+            <p class="text-xs font-medium text-emerald-700/80 mb-1">3. 합산 저축금액</p>
+            <p id="totalCombinedSavings" class="text-lg sm:text-xl font-bold text-emerald-900">4,500,000원</p>
+          </div>
+          <div class="bg-[#F5F2FF] border border-purple-100 rounded-2xl p-4">
+            <p class="text-xs font-medium text-purple-700/80 mb-1">합산 잔액 (여유 생활비)</p>
+            <p id="totalCombinedBalance" class="text-lg sm:text-xl font-bold text-purple-900">0원</p>
+          </div>
+        </div>
+
+        <!-- 비율 시각화 바 -->
+        <div class="mt-4">
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+            <div id="barFixed" style="width: 45%" class="bg-amber-300 transition-all duration-500" title="고정비 비중"></div>
+            <div id="barSavings" style="width: 55%" class="bg-emerald-300 transition-all duration-500" title="저축 비중"></div>
+            <div id="barRemaining" style="width: 0%" class="bg-purple-300 transition-all duration-500" title="잔액 비중"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 mt-2 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>고정비</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span>저축금액</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-300"></span>잔액(여유자금)</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 4. 양쪽 두 칸 메인 그리드 (나 / 여자친구: 1. 수입 / 2. 고정비 / 3. 저축금액) -->
+    <section aria-label="개인별 수입 고정비 저축 현황">
+      <div class="flex items-center justify-between gap-2 mb-3 px-1">
+        <span class="text-xs sm:text-sm font-bold text-slate-600">
+          👫 개인별 지출 내역서 (1. 수입 · 2. 고정비 · 3. 저축금액)
+        </span>
+        <button
+          type="button"
+          id="toggleExpensesDetailBtn"
+          onclick="toggleSectionCollapse('expenses')"
+          class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white/90 hover:bg-purple-50 text-purple-700 border border-purple-200/80 shadow-2xs transition active:scale-95"
+        >
+          🙈 세부 내역 숨기기
+        </button>
+      </div>
+      <main id="columnsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+        <!-- JavaScript로 '나'와 '여자친구' 두 칸이 렌더링됩니다 -->
+      </main>
+    </section>
+
+    <!-- 5. 구역: 데이트 통장 지출 계획서 & 지출 결과 -->
+    <section aria-label="데이트 통장 지출 계획서 및 지출 결과" class="mt-6 lg:mt-8 bg-white/80 backdrop-blur-md border border-white rounded-[2rem] p-5 sm:p-8 shadow-sm">
+      <!-- 구역 헤더 -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-5 border-b border-slate-100">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100/80 text-purple-700 text-xs font-bold mb-2">
+            <span>💑 데이트 통장 관리</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
+            데이트 통장 지출 계획서 & 지출 결과
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            위 내역서에 입력된 <strong class="text-purple-700">'데이트 · 커플 · 공동'</strong> 항목 금액이 자동 합산되며, 지출 계획과 실제 지출 결과를 나란히 비교할 수 있습니다.
+          </p>
+        </div>
+
+        <!-- 계획 대비 결과 차액 배지 -->
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-center">
+          <span id="datePlanVsResultBadge" class="text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-2xl bg-purple-100 text-purple-700">
+            계획 대비 차액 0원
+          </span>
+          <button
+            type="button"
+            id="toggleDateDetailBtn"
+            onclick="toggleSectionCollapse('dateAccount')"
+            class="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-2xl bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 transition active:scale-95"
+          >
+            🙈 세부 숨기기
+          </button>
+        </div>
+      </div>
+
+      <!-- 데이트 통장 통합 요약 4단 카드 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5">
+        <div class="bg-[#F0F7FF] border border-sky-100 rounded-2xl p-4">
+          <p class="text-xs font-medium text-sky-700/80 mb-1">이번 달 모이는 데이트 통장</p>
+          <p id="dateAutoPooledAmount" class="text-lg sm:text-xl font-bold text-sky-900">500,000원</p>
+          <p class="text-[11px] text-sky-700/70 mt-1">나 + 여자친구 데이트·커플 항목 합계</p>
+        </div>
+
+        <div class="bg-[#F5F2FF] border border-purple-100 rounded-2xl p-4">
+          <label for="dateExtraFundInput" class="block text-xs font-medium text-purple-700/80 mb-1">기존 잔액 / 추가 입금액</label>
+          <div class="flex items-center gap-1">
+            <input
+              id="dateExtraFundInput"
+              type="text"
+              inputmode="numeric"
+              value="0"
+              oninput="handleAmountInputFormat(this)"
+              onchange="updateDateExtraFund(this.value)"
+              class="w-full text-right bg-white/90 focus:bg-white border border-purple-200/80 focus:border-purple-400 rounded-xl px-2.5 py-1 text-base sm:text-lg font-bold text-purple-900 focus:outline-none transition"
+            />
+            <span class="text-xs font-semibold text-purple-700/80 shrink-0">원</span>
+          </div>
+          <p id="dateTotalBudgetSub" class="text-[11px] text-purple-700/70 mt-1">총 가용 예산: 500,000원</p>
+        </div>
+
+        <div class="bg-[#FFF4EE] border border-orange-100 rounded-2xl p-4">
+          <p class="text-xs font-medium text-orange-700/80 mb-1">지출 계획서 합계</p>
+          <p id="datePlannedTotalAmount" class="text-lg sm:text-xl font-bold text-orange-900">440,000원</p>
+          <p id="datePlanRatioText" class="text-[11px] text-orange-700/70 mt-1">예산 대비 88% 계획</p>
+        </div>
+
+        <div class="bg-[#EFFBF6] border border-emerald-100 rounded-2xl p-4">
+          <p class="text-xs font-medium text-emerald-700/80 mb-1">실제 지출 결과 합계</p>
+          <p id="dateResultTotalAmount" class="text-lg sm:text-xl font-bold text-emerald-900">0원</p>
+          <p id="dateFinalRemainingText" class="text-[11px] text-emerald-700/70 mt-1">최종 남는 잔액: 500,000원</p>
+        </div>
+      </div>
+
+      <!-- 양쪽 두 칸: 왼쪽(데이트 통장 지출 계획서) / 오른쪽(데이트 통장 지출 결과) -->
+      <div id="dateAccountDetailsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 mt-6">
+
+        <!-- 왼쪽 칸: 데이트 통장 지출 계획서 -->
+        <div class="bg-[#F4F9FF]/90 border border-sky-200/80 rounded-[2rem] p-5 sm:p-6 shadow-2xs flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-200/70 text-sky-800">
+                📋 Plan
+              </span>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-800">
+                데이트 통장 지출 계획서
+              </h3>
+            </div>
+            <span id="datePlanSubtotalBadge" class="text-sm sm:text-base font-bold text-sky-700">
+              440,000원
+            </span>
+          </div>
+
+          <section class="bg-white/75 backdrop-blur-xs border border-white rounded-3xl p-4 sm:p-5 shadow-2xs flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl text-xs font-bold bg-sky-100/80 text-sky-800">
+                  🗓️ 앞으로의 지출 계획 항목
+                </span>
+                <span id="datePlanCountBadge" class="text-xs font-semibold text-slate-500">3건</span>
+              </div>
+
+              <!-- 계획 항목 리스트 -->
+              <div id="datePlansListContainer" class="space-y-2 mb-3">
+                <!-- JavaScript로 렌더링 -->
+              </div>
+            </div>
+
+            <!-- 새 지출 계획 추가 폼 -->
+            <form
+              onsubmit="handleAddDateItem(event, 'plans')"
+              class="pt-3 border-t border-slate-100/80 space-y-2"
+            >
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  name="label"
+                  placeholder="계획 항목 (예: 주말 맛집 데이트, 여행 숙박)"
+                  required
+                  class="flex-1 min-w-0 bg-white border border-slate-200/80 focus:border-sky-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
+                />
+                <input
+                  type="text"
+                  name="note"
+                  placeholder="시기/메모 (예: 12월 2주)"
+                  class="w-full sm:w-36 bg-white border border-slate-200/80 focus:border-sky-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
+                />
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                  <input
+                    type="text"
+                    name="amount"
+                    inputmode="numeric"
+                    placeholder="계획 금액"
+                    required
+                    oninput="handleAmountInputFormat(this)"
+                    class="w-full text-right bg-white border border-slate-200/80 focus:border-sky-400 rounded-xl pl-3 pr-7 py-2 text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
+                  />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                </div>
+                <button
+                  type="submit"
+                  class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-semibold shadow-2xs transition active:scale-95 shrink-0"
+                >
+                  + 계획 추가
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- 오른쪽 칸: 데이트 통장 지출 결과 -->
+        <div class="bg-[#FFF5F7]/90 border border-rose-200/80 rounded-[2rem] p-5 sm:p-6 shadow-2xs flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-200/70 text-rose-800">
+                🧾 Result
+              </span>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-800">
+                데이트 통장 지출 결과
+              </h3>
+            </div>
+            <span id="dateResultSubtotalBadge" class="text-sm sm:text-base font-bold text-rose-600">
+              0원
+            </span>
+          </div>
+
+          <section class="bg-white/75 backdrop-blur-xs border border-white rounded-3xl p-4 sm:p-5 shadow-2xs flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-100/80 text-rose-800">
+                  💳 실제 사용한 지출 내역
+                </span>
+                <span id="dateResultCountBadge" class="text-xs font-semibold text-slate-500">0건</span>
+              </div>
+
+              <!-- 실제 지출 결과 리스트 -->
+              <div id="dateResultsListContainer" class="space-y-2 mb-3">
+                <!-- JavaScript로 렌더링 -->
+              </div>
+            </div>
+
+            <!-- 새 실제 지출 결과 추가 폼 -->
+            <form
+              onsubmit="handleAddDateItem(event, 'results')"
+              class="pt-3 border-t border-slate-100/80 space-y-2"
+            >
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  name="label"
+                  placeholder="실제 지출 내역 (예: 파스타 & 카페, 영화)"
+                  required
+                  class="flex-1 min-w-0 bg-white border border-slate-200/80 focus:border-rose-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
+                />
+                <input
+                  type="text"
+                  name="note"
+                  placeholder="날짜/메모 (예: 12/10)"
+                  class="w-full sm:w-36 bg-white border border-slate-200/80 focus:border-rose-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
+                />
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                  <input
+                    type="text"
+                    name="amount"
+                    inputmode="numeric"
+                    placeholder="실제 지출 금액"
+                    required
+                    oninput="handleAmountInputFormat(this)"
+                    class="w-full text-right bg-white border border-slate-200/80 focus:border-rose-400 rounded-xl pl-3 pr-7 py-2 text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
+                  />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                </div>
+                <button
+                  type="submit"
+                  class="px-4 py-2 rounded-xl bg-rose-400 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold shadow-2xs transition active:scale-95 shrink-0"
+                >
+                  + 결과 추가
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 6. 하단 구역: 각자의 자산 현황 체크 (적금 / 투자: 부동산, 국내주식, 해외주식) -->
+    <section aria-label="각자의 자산 현황 체크" class="mt-6 lg:mt-8 bg-white/80 backdrop-blur-md border border-white rounded-[2rem] p-5 sm:p-8 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-5 border-b border-slate-100">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100/80 text-indigo-700 text-xs font-bold mb-2">
+            <span>🏦 자산 포트폴리오 현황</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
+            각자의 자산 현황 체크 (적금 · 투자)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            현재 보유 중인 자산을 <strong class="text-emerald-700">적금</strong>과 <strong class="text-indigo-700">투자(부동산 · 국내주식 · 해외주식)</strong>로 나누어 각자 체크할 수 있습니다.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-center">
+          <span id="combinedAssetRatioBadge" class="text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-2xl bg-indigo-100 text-indigo-700">
+            합산 적금 0% · 투자 100%
+          </span>
+          <button
+            type="button"
+            id="toggleAssetsDetailBtn"
+            onclick="toggleSectionCollapse('assets')"
+            class="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-2xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 transition active:scale-95"
+          >
+            🙈 세부 숨기기
+          </button>
+        </div>
+      </div>
+
+      <!-- 두 사람 합산 자산 요약 4단 카드 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5">
+        <div class="bg-[#F5F2FF] border border-purple-100 rounded-2xl p-4">
+          <p class="text-xs font-medium text-purple-700/80 mb-1">두 사람 합산 총 자산</p>
+          <p id="totalCombinedAssets" class="text-lg sm:text-xl font-bold text-purple-900">125,437,652원</p>
+          <p class="text-[11px] text-purple-700/70 mt-1">적금 + 투자 전체 합계</p>
+        </div>
+
+        <div class="bg-[#EFFBF6] border border-emerald-100 rounded-2xl p-4">
+          <p class="text-xs font-medium text-emerald-700/80 mb-1">합산 적금 자산</p>
+          <p id="totalCombinedAssetSavings" class="text-lg sm:text-xl font-bold text-emerald-900">0원</p>
+          <p class="text-[11px] text-emerald-700/70 mt-1">예금 · 적금 · 청약 합계</p>
+        </div>
+
+        <div class="bg-[#F0F7FF] border border-sky-100 rounded-2xl p-4">
+          <p class="text-xs font-medium text-sky-700/80 mb-1">합산 투자 자산</p>
+          <p id="totalCombinedAssetInvest" class="text-lg sm:text-xl font-bold text-sky-900">125,437,652원</p>
+          <p class="text-[11px] text-sky-700/70 mt-1">부동산 + 국내주식 + 해외주식</p>
+        </div>
+
+        <div class="bg-[#FFF6EE] border border-orange-100 rounded-2xl p-4">
+          <p class="text-xs font-medium text-orange-700/80 mb-1">합산 투자 세부 요약</p>
+          <p id="combinedInvestBreakdownText" class="text-xs sm:text-sm font-bold text-orange-900 mt-1 leading-snug">
+            부동산 70,000,000원 · 국내 14,222,765원 · 해외 41,214,887원
+          </p>
+        </div>
+      </div>
+
+      <!-- 양쪽 두 칸: 나 자산 현황 / 여자친구 자산 현황 -->
+      <div id="assetsColumnsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 mt-6">
+        <!-- JavaScript로 '나'와 '여자친구' 자산 현황 두 칸이 렌더링됩니다 -->
+      </div>
+    </section>
+
+    <!-- 하단 안내 푸터 -->
+    <footer class="mt-8 text-center text-xs text-slate-400 space-y-1">
+      <p>작성한 모든 내용은 내 컴퓨터 브라우저(이중 로컬 데이터베이스)에 즉시 저장되므로 컴퓨터를 껐다 켜도 그대로 이어서 쓸 수 있습니다.</p>
+      <p>💡 팁: 파일 위치를 옮기거나 포맷하기 전에는 상단의 <strong>[💾 PC 백업 저장]</strong> 버튼을 눌러 파일로 보관해 주세요.</p>
+    </footer>
+  </div>
+
+  <!-- 토스트 알림 메시지 박스 (alert 대신 사용) -->
+  <div
+    id="toastMessage"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300 bg-slate-800/90 backdrop-blur-md text-white text-sm font-medium px-5 py-3 rounded-2xl shadow-lg"
+  >
+    알림 메시지
+  </div>
+
+  <script>
+    // 오프라인 영구 저장소 키 (이중 저장: localStorage + IndexedDB)
+    const MULTI_STORAGE_KEY = 'couple_expense_desktop_app_v8';
+    const IDB_NAME = 'CoupleExpenseDesktopDB_v8';
+    const IDB_STORE = 'appStore';
+    let subtitleDebounceTimer = null;
+    let goalDebounceTimer = null;
+    let assetMemoDebounceTimer = null;
+
+    // 개인별 기본 자산 데이터 구조 (적금 / 투자: 부동산, 국내주식, 해외주식)
+    const getDefaultPersonAssets = (prefix = 'me') => {
+      if (prefix === 'me') {
+        return {
+          savings: [],
+          realEstate: [
+            { id: 'me_ast_re_1', label: '부동산', amount: 70000000 }
+          ],
+          domesticStock: [
+            { id: 'me_ast_dom_1', label: '국내주식', amount: 14222765 }
+          ],
+          overseasStock: [
+            { id: 'me_ast_ovs_1', label: '해외주식', amount: 41214887 }
+          ]
+        };
+      }
+      return {
+        savings: [],
+        realEstate: [],
+        domesticStock: [],
+        overseasStock: []
+      };
+    };
+
+    // 사용자 입력 기반 기본 데이터 구조 (나 / 여자친구)
+    const getInitialSampleData = (monthLabel = '2026년 12월') => ({
+      monthLabel,
+      subtitle: `${monthLabel} 우리 둘의 수입 · 고정비 · 저축 관리`,
+      savingGoals: {
+        me: '한달 30만원 생활 성공하기',
+        gf: '택시비/ 네이버 쿠키 0원, 한달 35만원 생활 성공하기',
+        reward: ''
+      },
+      columns: [
+        {
+          id: 'me',
+          name: '나',
+          badge: '💙 Me',
+          theme: 'sky',
+          categories: {
+            income: [
+              { id: 'm_inc_1', label: '월급 (세후)', amount: 5160000 }
+            ],
+            fixed: [
+              { id: 'm_fix_1', label: '월세 / 관리비 분담', amount: 580000 },
+              { id: 'm_fix_2', label: '통신비 & 구독', amount: 70000 },
+              { id: 'm_fix_3', label: '보험료 & 교통비', amount: 110000 },
+              { id: 'm_fix_4', label: '기름비', amount: 300000 },
+              { id: 'm_fix_5', label: '부모님용돈', amount: 400000 },
+              { id: 'm_fix_6', label: '용돈', amount: 300000 },
+              { id: 'm_fix_7', label: '커플 데이트·여행 통장', amount: 300000 },
+              { id: 'm_fix_8', label: '투자금 이자', amount: 100000 }
+            ],
+            savings: [
+              { id: 'm_sav_1', label: '개인 청약 / 주택 청약', amount: 360000 },
+              { id: 'm_sav_2', label: '투자', amount: 2640000 }
+            ]
+          }
+        },
+        {
+          id: 'gf',
+          name: '여자친구',
+          badge: '💖 Partner',
+          theme: 'rose',
+          categories: {
+            income: [
+              { id: 'g_inc_1', label: '월급 (세후)', amount: 3000000 }
+            ],
+            fixed: [
+              { id: 'g_fix_1', label: '월세 / 관리비 분담', amount: 650000 },
+              { id: 'g_fix_2', label: '통신비 & 구독서비스', amount: 170000 },
+              { id: 'g_fix_3', label: '보험료 & 교통비', amount: 230000 },
+              { id: 'g_fix_4', label: '용돈', amount: 350000 },
+              { id: 'g_fix_5', label: '커플 데이트·여행 통장', amount: 200000 }
+            ],
+            savings: [
+              { id: 'g_sav_1', label: '개인 정기적금', amount: 920000 },
+              { id: 'g_sav_2', label: '투자', amount: 480000 }
+            ]
+          }
+        }
+      ],
+      dateAccount: {
+        extraFund: 0,
+        plans: [
+          { id: 'dp_1', label: '주말 밥(점심, 저녁)', note: '12월', amount: 180000 },
+          { id: 'dp_2', label: '크리스마스 부산 여행', note: '12/24-26', amount: 200000 },
+          { id: 'dp_3', label: '주말 카페', note: '12월', amount: 60000 }
+        ],
+        results: []
+      },
+      assets: {
+        me: getDefaultPersonAssets('me'),
+        gf: getDefaultPersonAssets('gf')
+      },
+      assetNotes: {
+        me: '',
+        gf: ''
+      }
+    });
+
+    // 빈 양식 데이터 구조
+    const getEmptyData = (monthLabel = '2026년 12월') => ({
+      monthLabel,
+      subtitle: `${monthLabel} 우리 둘의 수입 · 고정비 · 저축 관리`,
+      savingGoals: {
+        me: '',
+        gf: '',
+        reward: ''
+      },
+      columns: [
+        {
+          id: 'me',
+          name: appState?.columns?.[0]?.name || '나',
+          badge: '💙 Me',
+          theme: 'sky',
+          categories: { income: [], fixed: [], savings: [] }
+        },
+        {
+          id: 'gf',
+          name: appState?.columns?.[1]?.name || '여자친구',
+          badge: '💖 Partner',
+          theme: 'rose',
+          categories: { income: [], fixed: [], savings: [] }
+        }
+      ],
+      dateAccount: {
+        extraFund: 0,
+        plans: [],
+        results: []
+      },
+      assets: {
+        me: { savings: [], realEstate: [], domesticStock: [], overseasStock: [] },
+        gf: { savings: [], realEstate: [], domesticStock: [], overseasStock: [] }
+      },
+      assetNotes: {
+        me: '',
+        gf: ''
+      }
+    });
+
+    // 전체 다중 월 장부 상태 및 현재 활성 월 데이터
+    let workspaceState = {
+      activeMonthId: '2026-12',
+      uiCollapsed: {
+        expenses: false,
+        assets: false,
+        dateAccount: false,
+        assetChart: false
+      },
+      months: {
+        '2026-12': getInitialSampleData('2026년 12월')
+      }
+    };
+    let appState = workspaceState.months['2026-12'];
+    let toastTimer = null;
+    // 평소에는 숨겨져 있다가 빨간색 월 클릭 시 열리는 메모 창 상태
+    let selectedChartMemoMonth = { me: null, gf: null };
+
+    // 세부 내역 접힘 상태 조회 헬퍼
+    function getCollapsedState() {
+      if (!workspaceState.uiCollapsed) {
+        workspaceState.uiCollapsed = { expenses: false, assets: false, dateAccount: false, assetChart: false };
+      }
+      return workspaceState.uiCollapsed;
+    }
+
+    // 개별 구역 세부 내역 숨김/펼침 토글
+    function toggleSectionCollapse(sectionKey) {
+      const collapsed = getCollapsedState();
+      collapsed[sectionKey] = !collapsed[sectionKey];
+      saveStateToLocal();
+      renderApp();
+    }
+
+    // 전체 구역 한 번에 최종 현황만 보기 / 세부 내역 모두 펼치기 토글
+    function toggleAllDetails() {
+      const collapsed = getCollapsedState();
+      const isAllHidden = collapsed.expenses && collapsed.assets && collapsed.dateAccount;
+      const nextHidden = !isAllHidden;
+      collapsed.expenses = nextHidden;
+      collapsed.assets = nextHidden;
+      collapsed.dateAccount = nextHidden;
+      saveStateToLocal();
+      renderApp();
+      showToast(nextHidden ? '📊 세부 내역을 숨기고 각 최종 현황만 표시합니다.' : '📂 모든 세부 계획 및 현황을 펼쳤습니다.');
+    }
+
+    // 접기/펼치기 버튼 라벨 및 스타일 동기화
+    function updateCollapseButtonsUI() {
+      const collapsed = getCollapsedState();
+      const isAllHidden = collapsed.expenses && collapsed.assets && collapsed.dateAccount;
+
+      const globalBtn = document.getElementById('globalToggleDetailsBtn');
+      if (globalBtn) {
+        if (isAllHidden) {
+          globalBtn.textContent = '👁️ 세부 내역 모두 펼치기';
+          globalBtn.className = 'px-3.5 py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs sm:text-sm font-bold shadow-2xs transition active:scale-95';
+        } else {
+          globalBtn.textContent = '🙈 최종 현황만 보기';
+          globalBtn.className = 'px-3.5 py-2.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-xs sm:text-sm font-semibold shadow-2xs transition active:scale-95';
+        }
+      }
+
+      const chartBtn = document.getElementById('toggleAssetChartBtn');
+      if (chartBtn) {
+        chartBtn.textContent = collapsed.assetChart ? '👁️ 그래프 펼치기' : '🙈 그래프 숨기기';
+      }
+
+      const expBtn = document.getElementById('toggleExpensesDetailBtn');
+      if (expBtn) {
+        expBtn.textContent = collapsed.expenses ? '👁️ 세부 내역 펼치기' : '🙈 세부 내역 숨기기';
+      }
+
+      const astBtn = document.getElementById('toggleAssetsDetailBtn');
+      if (astBtn) {
+        astBtn.textContent = collapsed.assets ? '👁️ 세부 현황 펼치기' : '🙈 세부 현황 숨기기';
+      }
+
+      const dateBtn = document.getElementById('toggleDateDetailBtn');
+      if (dateBtn) {
+        dateBtn.textContent = collapsed.dateAccount ? '👁️ 세부 계획·결과 펼치기' : '🙈 세부 계획·결과 숨기기';
+      }
+    }
+
+    // IndexedDB 데이터베이스 열기
+    function openDesktopDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB 미지원 브라우저'));
+          return;
+        }
+        const request = window.indexedDB.open(IDB_NAME, 1);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    // IndexedDB에 전체 장부 데이터 백업 저장
+    async function saveToIndexedDB(payload) {
+      try {
+        const db = await openDesktopDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(payload, MULTI_STORAGE_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        // 샌드박스/제한 환경에서는 localStorage 저장을 기본으로 유지
+      }
+    }
+
+    // IndexedDB에서 불러오기
+    async function loadFromIndexedDB() {
+      try {
+        const db = await openDesktopDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(MULTI_STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // 저장 상태 배지 업데이트
+    function updateSyncBadge(status, label) {
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      if (!dot || !text) return;
+
+      text.textContent = label;
+      dot.className = 'w-2 h-2 rounded-full ';
+      if (status === 'connected') {
+        dot.className += 'bg-emerald-500';
+      } else {
+        dot.className += 'bg-amber-400';
+      }
+    }
+
+    // 내 PC 영구 저장소(localStorage + IndexedDB 이중 저장)에 현재 상태 즉시 저장
+    function saveStateToLocal() {
+      workspaceState.months[workspaceState.activeMonthId] = appState;
+      const serialized = JSON.stringify(workspaceState);
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+      try {
+        localStorage.setItem(MULTI_STORAGE_KEY, serialized);
+        saveToIndexedDB(workspaceState);
+        updateSyncBadge('connected', `내 PC 영구 저장 완료 (${timeStr})`);
+      } catch (err) {
+        console.error('로컬 저장 오류:', err);
+        saveToIndexedDB(workspaceState);
+        updateSyncBadge('error', '저장 공간 확인 필요');
+      }
+    }
+
+    // 단일 월 데이터 구조 정규화
+    function normalizeSingleMonthData(raw, fallbackLabel = '2026년 12월') {
+      const base = getInitialSampleData(fallbackLabel);
+      const rawAssets = raw.assets || {};
+      return {
+        ...base,
+        ...raw,
+        monthLabel: raw.monthLabel || fallbackLabel,
+        savingGoals: {
+          ...base.savingGoals,
+          ...(raw.savingGoals || {})
+        },
+        dateAccount: {
+          ...base.dateAccount,
+          ...(raw.dateAccount || {})
+        },
+        assets: {
+          me: {
+            savings: Array.isArray(rawAssets.me?.savings) ? rawAssets.me.savings : base.assets.me.savings,
+            realEstate: Array.isArray(rawAssets.me?.realEstate) ? rawAssets.me.realEstate : base.assets.me.realEstate,
+            domesticStock: Array.isArray(rawAssets.me?.domesticStock) ? rawAssets.me.domesticStock : base.assets.me.domesticStock,
+            overseasStock: Array.isArray(rawAssets.me?.overseasStock) ? rawAssets.me.overseasStock : base.assets.me.overseasStock
+          },
+          gf: {
+            savings: Array.isArray(rawAssets.gf?.savings) ? rawAssets.gf.savings : base.assets.gf.savings,
+            realEstate: Array.isArray(rawAssets.gf?.realEstate) ? rawAssets.gf.realEstate : base.assets.gf.realEstate,
+            domesticStock: Array.isArray(rawAssets.gf?.domesticStock) ? rawAssets.gf.domesticStock : base.assets.gf.domesticStock,
+            overseasStock: Array.isArray(rawAssets.gf?.overseasStock) ? rawAssets.gf.overseasStock : base.assets.gf.overseasStock
+          }
+        },
+        assetNotes: {
+          me: typeof raw.assetNotes?.me === 'string' ? raw.assetNotes.me : '',
+          gf: typeof raw.assetNotes?.gf === 'string' ? raw.assetNotes.gf : ''
+        }
+      };
+    }
+
+    // 내 PC 영구 저장소에서 기존 데이터 불러오기
+    async function loadStateFromLocal() {
+      let loaded = null;
+
+      try {
+        const rawMulti = localStorage.getItem(MULTI_STORAGE_KEY);
+        if (rawMulti) {
+          loaded = JSON.parse(rawMulti);
+        }
+      } catch (e) {
+        console.error('localStorage 읽기 오류:', e);
+      }
+
+      if (!loaded) {
+        loaded = await loadFromIndexedDB();
+      }
+
+      if (loaded && loaded.months && Object.keys(loaded.months).length > 0) {
+        const normalizedMonths = {};
+        Object.keys(loaded.months).forEach((key) => {
+          const mData = loaded.months[key];
+          normalizedMonths[key] = normalizeSingleMonthData(mData, mData.monthLabel || key);
+        });
+        workspaceState.months = normalizedMonths;
+        workspaceState.activeMonthId = normalizedMonths[loaded.activeMonthId]
+          ? loaded.activeMonthId
+          : Object.keys(normalizedMonths)[0];
+        if (loaded.uiCollapsed && typeof loaded.uiCollapsed === 'object') {
+          workspaceState.uiCollapsed = {
+            expenses: Boolean(loaded.uiCollapsed.expenses),
+            assets: Boolean(loaded.uiCollapsed.assets),
+            dateAccount: Boolean(loaded.uiCollapsed.dateAccount),
+            assetChart: Boolean(loaded.uiCollapsed.assetChart)
+          };
+        }
+      }
+
+      appState = workspaceState.months[workspaceState.activeMonthId];
+      saveStateToLocal();
+      renderMonthSelector();
+      renderApp();
+    }
+
+    // 월 선택 드롭다운 렌더링
+    function renderMonthSelector() {
+      const selector = document.getElementById('monthSelector');
+      const countEl = document.getElementById('monthCountIndicator');
+      const deleteGroup = document.getElementById('deleteMonthControlGroup');
+      if (!selector) return;
+
+      const keys = Object.keys(workspaceState.months).sort();
+      selector.innerHTML = keys.map((key) => {
+        const label = workspaceState.months[key].monthLabel || key;
+        const selected = key === workspaceState.activeMonthId ? 'selected' : '';
+        return `<option value="${escapeHtml(key)}" ${selected}>${escapeHtml(label)}</option>`;
+      }).join('');
+
+      if (countEl) {
+        countEl.textContent = `총 ${keys.length}개월 보관 중`;
+      }
+      if (deleteGroup) {
+        if (keys.length > 1) {
+          deleteGroup.classList.remove('hidden');
+        } else {
+          deleteGroup.classList.add('hidden');
+          toggleDeleteMonthConfirm(false);
+        }
+      }
+    }
+
+    // 다른 월 장부로 전환
+    function switchMonth(monthId) {
+      if (!workspaceState.months[monthId]) return;
+      workspaceState.months[workspaceState.activeMonthId] = appState;
+      workspaceState.activeMonthId = monthId;
+      appState = workspaceState.months[monthId];
+      selectedChartMemoMonth = { me: null, gf: null };
+      saveStateToLocal();
+      renderMonthSelector();
+      renderApp();
+      showToast(`📅 [${appState.monthLabel}] 지출 내역서를 열었습니다.`);
+    }
+
+    // 다음 달 장부 이어서 생성 (수입/고정비/저축/목표/자산 현황 자동 복사)
+    function createNextMonth() {
+      const keys = Object.keys(workspaceState.months).sort();
+      const latestKey = keys[keys.length - 1] || workspaceState.activeMonthId;
+      const parts = latestKey.split('-');
+      let year = parseInt(parts[0], 10) || 2026;
+      let month = parseInt(parts[1], 10) || 12;
+
+      month += 1;
+      if (month > 12) {
+        month = 1;
+        year += 1;
+      }
+
+      const nextKey = `${year}-${String(month).padStart(2, '0')}`;
+      const nextLabel = `${year}년 ${month}월`;
+
+      if (workspaceState.months[nextKey]) {
+        switchMonth(nextKey);
+        return;
+      }
+
+      const currentCopy = JSON.parse(JSON.stringify(appState));
+      const prevAutoPooled = getAutoPooledDateAmount();
+      const prevExtra = parseAmount(currentCopy.dateAccount?.extraFund);
+      const prevResultsSum = (currentCopy.dateAccount?.results || []).reduce((s, i) => s + parseAmount(i.amount), 0);
+      const carryOverBalance = Math.max(0, prevAutoPooled + prevExtra - prevResultsSum);
+
+      currentCopy.monthLabel = nextLabel;
+      currentCopy.subtitle = `${nextLabel} 우리 둘의 수입 · 고정비 · 저축 관리`;
+      currentCopy.dateAccount = {
+        extraFund: carryOverBalance,
+        plans: [],
+        results: []
+      };
+      currentCopy.assetNotes = {
+        me: '',
+        gf: ''
+      };
+
+      workspaceState.months[nextKey] = currentCopy;
+      workspaceState.activeMonthId = nextKey;
+      appState = currentCopy;
+      selectedChartMemoMonth = { me: null, gf: null };
+
+      saveStateToLocal();
+      renderMonthSelector();
+      renderApp();
+      showToast(`✨ [${nextLabel}] 장부가 생성되었습니다! (전월 데이트 통장 잔액 ${formatCurrency(carryOverBalance)} 이월)`);
+    }
+
+    // 현재 월 삭제 확인 토글
+    function toggleDeleteMonthConfirm(show) {
+      const trigger = document.getElementById('deleteMonthTriggerBtn');
+      const box = document.getElementById('deleteMonthConfirmBox');
+      if (!trigger || !box) return;
+      if (show) {
+        trigger.classList.add('hidden');
+        box.classList.remove('hidden');
+        box.classList.add('inline-flex');
+      } else {
+        trigger.classList.remove('hidden');
+        box.classList.add('hidden');
+        box.classList.remove('inline-flex');
+      }
+    }
+
+    // 현재 선택된 월 삭제
+    function deleteCurrentMonth() {
+      const keys = Object.keys(workspaceState.months).sort();
+      if (keys.length <= 1) {
+        showToast('최소 1개의 월별 장부는 유지되어야 합니다.');
+        return;
+      }
+      const deletedLabel = appState.monthLabel;
+      delete workspaceState.months[workspaceState.activeMonthId];
+      const remainingKeys = Object.keys(workspaceState.months).sort();
+      workspaceState.activeMonthId = remainingKeys[remainingKeys.length - 1];
+      appState = workspaceState.months[workspaceState.activeMonthId];
+
+      toggleDeleteMonthConfirm(false);
+      saveStateToLocal();
+      renderMonthSelector();
+      renderApp();
+      showToast(`🗑️ [${deletedLabel}] 장부가 삭제되었습니다.`);
+    }
+
+    // PC 백업 파일(.json) 다운로드
+    function exportBackupJson() {
+      workspaceState.months[workspaceState.activeMonthId] = appState;
+      const dataStr = JSON.stringify(workspaceState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const now = new Date();
+      const dateTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `지출내역서_자산현황_백업_${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('💾 내 컴퓨터 다운로드 폴더에 백업 파일이 저장되었습니다!');
+    }
+
+    // PC 백업 파일(.json) 불러오기
+    function importBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.months && Object.keys(parsed.months).length > 0) {
+            const normalizedMonths = {};
+            Object.keys(parsed.months).forEach((key) => {
+              normalizedMonths[key] = normalizeSingleMonthData(parsed.months[key], parsed.months[key].monthLabel || key);
+            });
+            workspaceState.months = normalizedMonths;
+            workspaceState.activeMonthId = normalizedMonths[parsed.activeMonthId]
+              ? parsed.activeMonthId
+              : Object.keys(normalizedMonths)[0];
+            appState = workspaceState.months[workspaceState.activeMonthId];
+          } else if (parsed && Array.isArray(parsed.columns) && parsed.columns.length === 2) {
+            const currentKey = workspaceState.activeMonthId;
+            const currentLabel = appState.monthLabel || '2026년 12월';
+            appState = normalizeSingleMonthData(parsed, currentLabel);
+            workspaceState.months[currentKey] = appState;
+          } else {
+            showToast('올바른 지출 내역서 백업 파일이 아닙니다.');
+            return;
+          }
+
+          saveStateToLocal();
+          renderMonthSelector();
+          renderApp();
+          showToast('📂 백업 파일을 성공적으로 불러왔습니다!');
+        } catch (err) {
+          console.error('백업 복원 오류:', err);
+          showToast('백업 파일을 읽는 중 오류가 발생했습니다.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // 토스트 알림 표시 함수
+    function showToast(message) {
+      const toast = document.getElementById('toastMessage');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2500);
+    }
+
+    // 지출 줄이기 목표 및 공동 보상 실시간 타이핑 자동 저장
+    function handleGoalInputLive(personKey, value) {
+      if (!appState.savingGoals) appState.savingGoals = { me: '', gf: '', reward: '' };
+      appState.savingGoals[personKey] = value;
+      if (goalDebounceTimer) clearTimeout(goalDebounceTimer);
+      goalDebounceTimer = setTimeout(() => {
+        saveStateToLocal();
+      }, 250);
+    }
+
+    // 지출 줄이기 목표 및 공동 보상 수정
+    function updateSavingGoal(personKey, value) {
+      if (!appState.savingGoals) appState.savingGoals = { me: '', gf: '', reward: '' };
+      appState.savingGoals[personKey] = value.trim();
+      saveStateToLocal();
+      showToast(personKey === 'reward' ? '🎁 목표 달성 시 공동 보상이 저장되었습니다.' : '🎯 이번 달 지출 줄이기 목표가 내 PC에 저장되었습니다.');
+    }
+
+    // 숫자 콤마 포맷팅
+    function formatCurrency(num) {
+      const safeNum = Number.isFinite(num) ? Math.round(num) : 0;
+      return safeNum.toLocaleString('ko-KR') + '원';
+    }
+
+    // 문자열에서 숫자만 추출
+    function parseAmount(str) {
+      if (typeof str === 'number') return str;
+      const cleaned = String(str || '').replace(/[^0-9-]/g, '');
+      const parsed = parseInt(cleaned, 10);
+      return Number.isNaN(parsed) ? 0 : Math.max(0, parsed);
+    }
+
+    // 금액 입력창 실시간 콤마 포맷팅 핸들러
+    function handleAmountInputFormat(inputEl) {
+      const rawDigits = inputEl.value.replace(/[^0-9]/g, '');
+      if (!rawDigits) {
+        inputEl.value = '';
+        return;
+      }
+      inputEl.value = parseInt(rawDigits, 10).toLocaleString('ko-KR');
+    }
+
+    // 지출 카테고리 메타 정보 (1. 수입 / 2. 고정비 / 3. 저축금액)
+    const CATEGORY_META = [
+      {
+        key: 'income',
+        number: '1.',
+        title: '수입',
+        icon: '💰',
+        placeholder: '예: 월급, 부수입',
+        badgeBg: 'bg-sky-100/80 text-sky-800',
+        totalColor: 'text-sky-700'
+      },
+      {
+        key: 'fixed',
+        number: '2.',
+        title: '고정비',
+        icon: '🧾',
+        placeholder: '예: 월세, 통신비, 보험료',
+        badgeBg: 'bg-amber-100/80 text-amber-800',
+        totalColor: 'text-amber-700'
+      },
+      {
+        key: 'savings',
+        number: '3.',
+        title: '저축금액',
+        icon: '🐷',
+        placeholder: '예: 적금, 청약, 투자',
+        badgeBg: 'bg-emerald-100/80 text-emerald-800',
+        totalColor: 'text-emerald-700'
+      }
+    ];
+
+    // 자산 현황 투자 세부 카테고리 메타 (부동산 / 국내주식 / 해외주식)
+    const INVEST_SUB_META = [
+      {
+        key: 'realEstate',
+        title: '부동산',
+        icon: '🏢',
+        placeholder: '예: 전세보증금, 아파트 지분, 리츠',
+        badgeBg: 'bg-amber-100/80 text-amber-800',
+        totalColor: 'text-amber-700'
+      },
+      {
+        key: 'domesticStock',
+        title: '국내주식',
+        icon: '📈',
+        placeholder: '예: 삼성전자, KODEX 200 ETF',
+        badgeBg: 'bg-sky-100/80 text-sky-800',
+        totalColor: 'text-sky-700'
+      },
+      {
+        key: 'overseasStock',
+        title: '해외주식',
+        icon: '🌎',
+        placeholder: '예: S&P500, 나스닥100, 개별 미국주식',
+        badgeBg: 'bg-indigo-100/80 text-indigo-800',
+        totalColor: 'text-indigo-700'
+      }
+    ];
+
+    // 컬럼별 지출 합계 계산
+    function getColumnTotals(col) {
+      const income = col.categories.income.reduce((sum, item) => sum + parseAmount(item.amount), 0);
+      const fixed = col.categories.fixed.reduce((sum, item) => sum + parseAmount(item.amount), 0);
+      const savings = col.categories.savings.reduce((sum, item) => sum + parseAmount(item.amount), 0);
+      const balance = income - fixed - savings;
+      const savingsRate = income > 0 ? Math.round((savings / income) * 100) : 0;
+      return { income, fixed, savings, balance, savingsRate };
+    }
+
+    // 개인별 자산 합계 계산
+    function getPersonAssetTotals(personKey) {
+      const pAssets = appState.assets?.[personKey] || {
+        savings: [],
+        realEstate: [],
+        domesticStock: [],
+        overseasStock: []
+      };
+      const savingsSum = (pAssets.savings || []).reduce((s, i) => s + parseAmount(i.amount), 0);
+      const realEstateSum = (pAssets.realEstate || []).reduce((s, i) => s + parseAmount(i.amount), 0);
+      const domesticSum = (pAssets.domesticStock || []).reduce((s, i) => s + parseAmount(i.amount), 0);
+      const overseasSum = (pAssets.overseasStock || []).reduce((s, i) => s + parseAmount(i.amount), 0);
+      const investSum = realEstateSum + domesticSum + overseasSum;
+      const total = savingsSum + investSum;
+      return {
+        savingsSum,
+        realEstateSum,
+        domesticSum,
+        overseasSum,
+        investSum,
+        total
+      };
+    }
+
+    // 나 + 여자친구 내역에서 '데이트', '커플', '공동' 항목 금액 자동 합산
+    function getAutoPooledDateAmount() {
+      const keywords = ['데이트', '커플', '공동'];
+      let pooled = 0;
+      appState.columns.forEach((col) => {
+        ['fixed', 'savings'].forEach((catKey) => {
+          (col.categories[catKey] || []).forEach((item) => {
+            const label = String(item.label || '');
+            if (keywords.some((kw) => label.includes(kw))) {
+              pooled += parseAmount(item.amount);
+            }
+          });
+        });
+      });
+      return pooled;
+    }
+
+    // HTML 이스케이프
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 차트 축용 축약 금액 포맷팅 (예: 125,437,652 -> 1.25억 / 4,500,000 -> 450만)
+    function formatCompactKoreanMoney(num) {
+      const val = Number.isFinite(num) ? Math.round(num) : 0;
+      if (val === 0) return '0원';
+      if (val >= 100000000) {
+        const eok = val / 100000000;
+        return `${Number.isInteger(eok) ? eok : eok.toFixed(2).replace(/\.?0+$/, '')}억`;
+      }
+      if (val >= 10000) {
+        const man = Math.round(val / 10000);
+        return `${man.toLocaleString('ko-KR')}만`;
+      }
+      return `${val.toLocaleString('ko-KR')}원`;
+    }
+
+    // 증감액 배지 텍스트 생성
+    function formatAssetDeltaText(currentVal, baselineVal, isSingleMonth) {
+      if (isSingleMonth) return '첫 달 기록';
+      const diff = currentVal - baselineVal;
+      if (diff > 0) return `▲ +${formatCompactKoreanMoney(diff)}`;
+      if (diff < 0) return `▼ -${formatCompactKoreanMoney(Math.abs(diff))}`;
+      return '변동 없음 (0원)';
+    }
+
+    // 빨간색 월 클릭 시 사유 메모 창 토글
+    function toggleAssetMemoBox(personKey, monthKey) {
+      if (selectedChartMemoMonth[personKey] === monthKey) {
+        selectedChartMemoMonth[personKey] = null;
+      } else {
+        selectedChartMemoMonth[personKey] = monthKey;
+      }
+      renderAssetGrowthChart();
+    }
+
+    // 사유 메모 창 닫기
+    function closeAssetMemoBox(personKey) {
+      selectedChartMemoMonth[personKey] = null;
+      renderAssetGrowthChart();
+    }
+
+    // 사유 메모 입력 중 실시간 자동 저장 (포커스 유지를 위해 차트는 재렌더링하지 않음)
+    function handleAssetMemoInputLive(personKey, monthKey, value) {
+      const targetMonth = monthKey === workspaceState.activeMonthId ? appState : workspaceState.months[monthKey];
+      if (!targetMonth) return;
+      if (!targetMonth.assetNotes) targetMonth.assetNotes = { me: '', gf: '' };
+      targetMonth.assetNotes[personKey] = value;
+
+      if (assetMemoDebounceTimer) clearTimeout(assetMemoDebounceTimer);
+      assetMemoDebounceTimer = setTimeout(() => {
+        saveStateToLocal();
+      }, 250);
+    }
+
+    // 사유 메모 입력 완료 저장
+    function updateAssetMemo(personKey, monthKey, value) {
+      const targetMonth = monthKey === workspaceState.activeMonthId ? appState : workspaceState.months[monthKey];
+      if (!targetMonth) return;
+      if (!targetMonth.assetNotes) targetMonth.assetNotes = { me: '', gf: '' };
+      targetMonth.assetNotes[personKey] = value.trim();
+      saveStateToLocal();
+      showToast('📝 자산 정체/감소 사유 메모가 저장되었습니다.');
+    }
+
+    // 개인별 단일 선 그래프 SVG 생성 헬퍼
+    function buildSinglePersonLineChartSvg(personKey, personName, series, theme) {
+      const isSky = theme === 'sky';
+      const lineStroke = isSky ? '#0284c7' : '#e11d48';
+      const areaStart = isSky ? '#38bdf8' : '#fb7185';
+      const normalLabelColor = isSky ? '#0369a1' : '#be123c';
+      const gradId = `assetLineGrad_${personKey}`;
+
+      const svgWidth = 460;
+      const svgHeight = 225;
+      const padLeft = 58;
+      const padRight = 26;
+      const padTop = 32;
+      const padBottom = 42;
+      const plotW = svgWidth - padLeft - padRight;
+      const plotH = svgHeight - padTop - padBottom;
+
+      const values = series.map((d) => (personKey === 'me' ? d.meTotal : d.gfTotal));
+      const maxValRaw = Math.max(1000000, ...values);
+      const minValRaw = Math.min(...values);
+      // 변화 폭이 잘 보이도록 하단 여유를 두되 0 이상 유지
+      const yMin = values.length >= 2 && minValRaw > 0
+        ? Math.max(0, minValRaw * 0.85)
+        : 0;
+      const yMax = Math.max(yMin + 1000000, maxValRaw * 1.12);
+      const yRange = Math.max(1, yMax - yMin);
+
+      // Y축 눈금 4단계
+      const gridLinesHtml = [0, 0.33, 0.66, 1].map((ratio) => {
+        const y = padTop + plotH - ratio * plotH;
+        const val = yMin + yRange * ratio;
+        return `
+          <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${svgWidth - padRight}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="${ratio === 0 ? '0' : '4 4'}" stroke-width="1" />
+          <text x="${padLeft - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10.5" font-weight="500">
+            ${escapeHtml(formatCompactKoreanMoney(val))}
+          </text>
+        `;
+      }).join('');
+
+      const count = series.length;
+      const coords = series.map((d, idx) => {
+        const val = personKey === 'me' ? d.meTotal : d.gfTotal;
+        const prevVal = idx > 0 ? (personKey === 'me' ? series[idx - 1].meTotal : series[idx - 1].gfTotal) : null;
+        const delta = prevVal !== null ? val - prevVal : 0;
+        const isStagnantOrDown = idx >= 1 && val <= prevVal;
+        const noteText = (d.assetNotes?.[personKey] || '').trim();
+
+        const x = count === 1
+          ? padLeft + plotW / 2
+          : padLeft + (plotW / (count - 1)) * idx;
+        const y = padTop + plotH - ((val - yMin) / yRange) * plotH;
+
+        return {
+          ...d,
+          idx,
+          val,
+          prevVal,
+          delta,
+          isStagnantOrDown,
+          noteText,
+          x,
+          y
+        };
+      });
+
+      // 선과 아래 영역 채우기
+      let lineAndAreaHtml = '';
+      if (coords.length >= 2) {
+        const linePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+        const firstX = coords[0].x.toFixed(1);
+        const lastX = coords[coords.length - 1].x.toFixed(1);
+        const bottomY = (padTop + plotH).toFixed(1);
+        const areaPoints = `${firstX},${bottomY} ${linePoints} ${lastX},${bottomY}`;
+
+        lineAndAreaHtml = `
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${areaStart}" stop-opacity="0.26" />
+              <stop offset="100%" stop-color="${areaStart}" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <polygon points="${areaPoints}" fill="url(#${gradId})" />
+          <polyline fill="none" stroke="${lineStroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${linePoints}" />
+        `;
+      } else if (coords.length === 1) {
+        const c = coords[0];
+        lineAndAreaHtml = `
+          <line x1="${padLeft}" y1="${c.y.toFixed(1)}" x2="${svgWidth - padRight}" y2="${c.y.toFixed(1)}" stroke="${lineStroke}" stroke-width="2" stroke-dasharray="5 5" opacity="0.5" />
+        `;
+      }
+
+      // 각 월 데이터 포인트 및 X축 월 라벨 (정체/감소 달은 빨간색 + 클릭 가능)
+      const pointsAndLabelsHtml = coords.map((c) => {
+        const isSelected = selectedChartMemoMonth[personKey] === c.key;
+        const isActiveMonth = c.key === workspaceState.activeMonthId;
+        const showValText = count <= 7 || isActiveMonth || c.isStagnantOrDown || c.idx === count - 1;
+
+        if (c.isStagnantOrDown) {
+          const tooltipMsg = `${c.monthLabel} ${personName}: ${formatCurrency(c.val)} (${c.delta === 0 ? '변동 없음' : formatCurrency(c.delta)}) - 클릭하여 사유 메모 입력`;
+          return `
+            <g
+              onclick="toggleAssetMemoBox('${personKey}', '${escapeHtml(c.key)}')"
+              style="cursor: pointer;"
+              role="button"
+              tabindex="0"
+              aria-label="${escapeHtml(tooltipMsg)}"
+            >
+              <title>${escapeHtml(tooltipMsg)}</title>
+              <!-- 클릭 영역 및 선택 하이라이트 -->
+              <rect
+                x="${(c.x - 20).toFixed(1)}"
+                y="${padTop - 10}"
+                width="40"
+                height="${plotH + 38}"
+                rx="10"
+                fill="${isSelected ? '#fecaca' : '#fee2e2'}"
+                opacity="${isSelected ? '0.65' : '0.32'}"
+              />
+              <!-- 빨간색 외곽 링 & 데이터 포인트 -->
+              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="9" fill="#ef4444" opacity="0.22" />
+              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="5.5" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+
+              <!-- 금액 및 메모 표시 -->
+              <text x="${c.x.toFixed(1)}" y="${Math.max(14, c.y - 12).toFixed(1)}" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="700">
+                ${escapeHtml(formatCompactKoreanMoney(c.val))}${c.noteText ? ' 📝' : ' !'}
+              </text>
+
+              <!-- X축 월 라벨 (빨간색 표시) -->
+              <text x="${c.x.toFixed(1)}" y="${svgHeight - 14}" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="800" text-decoration="underline">
+                ${escapeHtml(c.shortLabel)}
+              </text>
+            </g>
+          `;
+        }
+
+        // 일반 상승 달 (또는 첫 달)
+        return `
+          <g>
+            <title>${escapeHtml(c.monthLabel)} ${escapeHtml(personName)}: ${escapeHtml(formatCurrency(c.val))}</title>
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="${lineStroke}" stroke-width="2.5" />
+            ${showValText ? `
+              <text x="${c.x.toFixed(1)}" y="${Math.max(14, c.y - 10).toFixed(1)}" text-anchor="middle" fill="${normalLabelColor}" font-size="10" font-weight="700">
+                ${escapeHtml(formatCompactKoreanMoney(c.val))}
+              </text>
+            ` : ''}
+            <text x="${c.x.toFixed(1)}" y="${svgHeight - 14}" text-anchor="middle" fill="${isActiveMonth ? '#1e293b' : '#64748b'}" font-size="11" font-weight="${isActiveMonth ? '700' : '500'}">
+              ${escapeHtml(c.shortLabel)}
+            </text>
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${svgWidth} ${svgHeight}" class="w-full min-w-[320px] h-auto block" role="img" aria-label="${escapeHtml(personName)} 자산 성장 선 그래프">
+          ${gridLinesHtml}
+          ${lineAndAreaHtml}
+          ${pointsAndLabelsHtml}
+        </svg>
+      `;
+    }
+
+    // 클릭된 빨간색 월의 사유 메모 박스 렌더링 (평소엔 숨김)
+    function renderPersonAssetMemoDrawer(personKey, personName, series) {
+      const drawerEl = document.getElementById(personKey === 'me' ? 'assetMemoDrawerMe' : 'assetMemoDrawerGf');
+      if (!drawerEl) return;
+
+      const selectedKey = selectedChartMemoMonth[personKey];
+      if (!selectedKey) {
+        drawerEl.classList.add('hidden');
+        drawerEl.innerHTML = '';
+        return;
+      }
+
+      const idx = series.findIndex((s) => s.key === selectedKey);
+      if (idx < 1) {
+        selectedChartMemoMonth[personKey] = null;
+        drawerEl.classList.add('hidden');
+        drawerEl.innerHTML = '';
+        return;
+      }
+
+      const currItem = series[idx];
+      const prevItem = series[idx - 1];
+      const currVal = personKey === 'me' ? currItem.meTotal : currItem.gfTotal;
+      const prevVal = personKey === 'me' ? prevItem.meTotal : prevItem.gfTotal;
+      const diff = currVal - prevVal;
+
+      if (currVal > prevVal) {
+        selectedChartMemoMonth[personKey] = null;
+        drawerEl.classList.add('hidden');
+        drawerEl.innerHTML = '';
+        return;
+      }
+
+      const statusLabel = diff === 0
+        ? '전월 대비 변동 없음 (0원)'
+        : `전월 대비 -${formatCurrency(Math.abs(diff))} 감소`;
+      const savedNote = currItem.assetNotes?.[personKey] || '';
+
+      drawerEl.classList.remove('hidden');
+      drawerEl.innerHTML = `
+        <div class="bg-red-50/95 border border-red-200 rounded-2xl p-3.5 shadow-2xs transition">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-red-100 text-red-700 text-[11px] font-extrabold">
+                🚨 ${escapeHtml(currItem.monthLabel)}
+              </span>
+              <span class="text-xs font-bold text-red-800">
+                ${escapeHtml(personName)} 자산 정체/감소 사유 (${escapeHtml(statusLabel)})
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick="closeAssetMemoBox('${personKey}')"
+              class="px-2 py-0.5 rounded-lg bg-white hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold transition"
+            >
+              ✕ 숨기기
+            </button>
+          </div>
+          <input
+            type="text"
+            value="${escapeHtml(savedNote)}"
+            placeholder="예: 주식 조정, 여행 경비 지출, 세금 납부 등 사유를 입력하세요"
+            aria-label="${escapeHtml(currItem.monthLabel)} ${escapeHtml(personName)} 자산 정체 감소 사유 메모"
+            oninput="handleAssetMemoInputLive('${personKey}', '${escapeHtml(currItem.key)}', this.value)"
+            onchange="updateAssetMemo('${personKey}', '${escapeHtml(currItem.key)}', this.value)"
+            class="w-full bg-white border border-red-200 focus:border-red-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
+          />
+        </div>
+      `;
+    }
+
+    // 매달 각자의 자산 성장 추이 그래프 렌더링 (최신 1년 = 최대 12개월)
+    function renderAssetGrowthChart() {
+      const chartBody = document.getElementById('assetGrowthChartBody');
+      if (chartBody) {
+        if (getCollapsedState().assetChart) {
+          chartBody.classList.add('hidden');
+        } else {
+          chartBody.classList.remove('hidden');
+        }
+      }
+
+      // 최신 상태를 현재 월 맵에 동기화
+      workspaceState.months[workspaceState.activeMonthId] = appState;
+
+      const sortedKeys = Object.keys(workspaceState.months).sort();
+      const recentKeys = sortedKeys.slice(-12); // 최신 1년(최대 12개월)
+
+      const meName = appState.columns[0]?.name || '나';
+      const gfName = appState.columns[1]?.name || '여자친구';
+
+      const series = recentKeys.map((key) => {
+        const mData = key === workspaceState.activeMonthId ? appState : workspaceState.months[key];
+        const pMe = mData?.assets?.me || { savings: [], realEstate: [], domesticStock: [], overseasStock: [] };
+        const pGf = mData?.assets?.gf || { savings: [], realEstate: [], domesticStock: [], overseasStock: [] };
+
+        const meSav = (pMe.savings || []).reduce((s, i) => s + parseAmount(i.amount), 0);
+        const meInv = ['realEstate', 'domesticStock', 'overseasStock'].reduce(
+          (acc, k) => acc + (pMe[k] || []).reduce((s, i) => s + parseAmount(i.amount), 0),
+          0
+        );
+        const gfSav = (pGf.savings || []).reduce((s, i) => s + parseAmount(i.amount), 0);
+        const gfInv = ['realEstate', 'domesticStock', 'overseasStock'].reduce(
+          (acc, k) => acc + (pGf[k] || []).reduce((s, i) => s + parseAmount(i.amount), 0),
+          0
+        );
+
+        const parts = key.split('-');
+        const shortLabel = parts.length === 2 ? `${parts[0].slice(2)}.${parts[1]}` : (mData?.monthLabel || key);
+
+        return {
+          key,
+          monthLabel: mData?.monthLabel || key,
+          shortLabel,
+          meSav,
+          meInv,
+          meTotal: meSav + meInv,
+          gfSav,
+          gfInv,
+          gfTotal: gfSav + gfInv,
+          combinedTotal: meSav + meInv + gfSav + gfInv,
+          assetNotes: mData?.assetNotes || { me: '', gf: '' }
+        };
+      });
+
+      const latest = series[series.length - 1] || {
+        meSav: 0, meInv: 0, meTotal: 0, gfSav: 0, gfInv: 0, gfTotal: 0, combinedTotal: 0
+      };
+      const prev = series.length >= 2 ? series[series.length - 2] : series[0];
+      const isSingleMonth = series.length <= 1;
+
+      // 상단 배지 & 요약 정보 업데이트
+      document.getElementById('chartTotalCombinedPill').textContent =
+        `합산 총 자산 ${formatCurrency(latest.combinedTotal)}`;
+      document.getElementById('assetChartPeriodBadge').textContent =
+        isSingleMonth ? '첫 달 기록 중 (1개월)' : `최신 ${series.length}개월 추이 (최대 1년)`;
+
+      // 나 카드 상단 요약 업데이트
+      const meDeltaBadge = document.getElementById('chartMeDeltaBadge');
+      document.getElementById('chartMeNameLabel').textContent = `💙 ${meName}의 자산 추이`;
+      document.getElementById('chartMeLatestAmount').textContent = formatCurrency(latest.meTotal);
+      document.getElementById('chartMeSubNote').textContent =
+        `적금 ${formatCurrency(latest.meSav)} · 투자 ${formatCurrency(latest.meInv)}`;
+      meDeltaBadge.textContent = formatAssetDeltaText(latest.meTotal, prev.meTotal, isSingleMonth);
+      if (!isSingleMonth && latest.meTotal <= prev.meTotal) {
+        meDeltaBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700';
+      } else {
+        meDeltaBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-200/80 text-sky-900';
+      }
+
+      // 여자친구 카드 상단 요약 업데이트
+      const gfDeltaBadge = document.getElementById('chartGfDeltaBadge');
+      document.getElementById('chartGfNameLabel').textContent = `💖 ${gfName}의 자산 추이`;
+      document.getElementById('chartGfLatestAmount').textContent = formatCurrency(latest.gfTotal);
+      document.getElementById('chartGfSubNote').textContent =
+        `적금 ${formatCurrency(latest.gfSav)} · 투자 ${formatCurrency(latest.gfInv)}`;
+      gfDeltaBadge.textContent = formatAssetDeltaText(latest.gfTotal, prev.gfTotal, isSingleMonth);
+      if (!isSingleMonth && latest.gfTotal <= prev.gfTotal) {
+        gfDeltaBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700';
+      } else {
+        gfDeltaBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-200/80 text-rose-900';
+      }
+
+      // 각자 개별 선 그래프 SVG 렌더링
+      const meSvgContainer = document.getElementById('assetLineChartMeContainer');
+      const gfSvgContainer = document.getElementById('assetLineChartGfContainer');
+      if (meSvgContainer) {
+        meSvgContainer.innerHTML = buildSinglePersonLineChartSvg('me', meName, series, 'sky');
+      }
+      if (gfSvgContainer) {
+        gfSvgContainer.innerHTML = buildSinglePersonLineChartSvg('gf', gfName, series, 'rose');
+      }
+
+      // 클릭된 빨간색 월의 사유 메모 박스 업데이트
+      renderPersonAssetMemoDrawer('me', meName, series);
+      renderPersonAssetMemoDrawer('gf', gfName, series);
+    }
+
+    // 각자의 자산 현황 체크 섹션 렌더링
+    function renderAssetsSection() {
+      const container = document.getElementById('assetsColumnsContainer');
+      if (!container) return;
+
+      const isAssetsCollapsed = getCollapsedState().assets;
+      const meTotals = getPersonAssetTotals('me');
+      const gfTotals = getPersonAssetTotals('gf');
+
+      const combinedTotal = meTotals.total + gfTotals.total;
+      const combinedSavings = meTotals.savingsSum + gfTotals.savingsSum;
+      const combinedInvest = meTotals.investSum + gfTotals.investSum;
+      const combinedRealEstate = meTotals.realEstateSum + gfTotals.realEstateSum;
+      const combinedDomestic = meTotals.domesticSum + gfTotals.domesticSum;
+      const combinedOverseas = meTotals.overseasSum + gfTotals.overseasSum;
+
+      const savingsRatio = combinedTotal > 0 ? Math.round((combinedSavings / combinedTotal) * 100) : 0;
+      const investRatio = combinedTotal > 0 ? Math.round((combinedInvest / combinedTotal) * 100) : 0;
+
+      document.getElementById('totalCombinedAssets').textContent = formatCurrency(combinedTotal);
+      document.getElementById('totalCombinedAssetSavings').textContent = formatCurrency(combinedSavings);
+      document.getElementById('totalCombinedAssetInvest').textContent = formatCurrency(combinedInvest);
+      document.getElementById('combinedInvestBreakdownText').textContent =
+        `부동산 ${formatCurrency(combinedRealEstate)} · 국내 ${formatCurrency(combinedDomestic)} · 해외 ${formatCurrency(combinedOverseas)}`;
+      document.getElementById('combinedAssetRatioBadge').textContent =
+        `합산 적금 ${savingsRatio}% · 투자 ${investRatio}%`;
+
+      const personConfigs = [
+        {
+          personKey: 'me',
+          name: appState.columns[0]?.name || '나',
+          theme: 'sky',
+          totals: meTotals
+        },
+        {
+          personKey: 'gf',
+          name: appState.columns[1]?.name || '여자친구',
+          theme: 'rose',
+          totals: gfTotals
+        }
+      ];
+
+      container.innerHTML = personConfigs.map((cfg) => {
+        const isSky = cfg.theme === 'sky';
+        const cardStyle = isSky
+          ? 'bg-[#F4F9FF]/90 border-sky-200/80'
+          : 'bg-[#FFF5F7]/90 border-rose-200/80';
+        const headerBadgeStyle = isSky
+          ? 'bg-sky-200/70 text-sky-800'
+          : 'bg-rose-200/70 text-rose-800';
+        const accentBtnStyle = isSky
+          ? 'bg-sky-500 hover:bg-sky-600 text-white'
+          : 'bg-rose-400 hover:bg-rose-500 text-white';
+        const focusBorderStyle = isSky
+          ? 'focus:border-sky-400'
+          : 'focus:border-rose-400';
+
+        const pAssets = appState.assets?.[cfg.personKey] || {
+          savings: [],
+          realEstate: [],
+          domesticStock: [],
+          overseasStock: []
+        };
+
+        const t = cfg.totals;
+        const savPct = t.total > 0 ? Math.min(100, Math.round((t.savingsSum / t.total) * 100)) : 0;
+        const rePct = t.total > 0 ? Math.min(100 - savPct, Math.round((t.realEstateSum / t.total) * 100)) : 0;
+        const domPct = t.total > 0 ? Math.min(100 - savPct - rePct, Math.round((t.domesticSum / t.total) * 100)) : 0;
+        const ovsPct = t.total > 0 ? Math.max(0, 100 - savPct - rePct - domPct) : 0;
+
+        // 1. 적금 항목 리스트 HTML
+        const savingsItemsHtml = (pAssets.savings || []).length === 0
+          ? `<div class="text-center py-3 text-xs text-slate-400 bg-white/50 rounded-2xl border border-dashed border-slate-200">
+               보유 중인 적금 항목을 추가해 주세요.
+             </div>`
+          : pAssets.savings.map((item) => `
+              <div class="flex items-center gap-2 bg-white/90 hover:bg-white border border-slate-100 rounded-2xl px-3.5 py-2 shadow-2xs transition">
+                <input
+                  type="text"
+                  value="${escapeHtml(item.label)}"
+                  aria-label="적금 항목명"
+                  onchange="updateAssetItemField('${cfg.personKey}', 'savings', '${item.id}', 'label', this.value)"
+                  class="flex-1 min-w-0 bg-transparent text-sm font-medium text-slate-700 focus:outline-none focus:bg-slate-50 rounded-lg px-1.5 py-0.5 transition"
+                />
+                <div class="flex items-center gap-1 shrink-0">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    value="${parseAmount(item.amount).toLocaleString('ko-KR')}"
+                    aria-label="적금 잔액"
+                    oninput="handleAmountInputFormat(this)"
+                    onchange="updateAssetItemField('${cfg.personKey}', 'savings', '${item.id}', 'amount', this.value)"
+                    class="w-28 sm:w-32 text-right bg-slate-50/80 focus:bg-white border border-transparent ${focusBorderStyle} rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 focus:outline-none transition"
+                  />
+                  <span class="text-xs font-medium text-slate-500">원</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="deleteAssetItem('${cfg.personKey}', 'savings', '${item.id}')"
+                  title="항목 삭제"
+                  class="p-1.5 rounded-xl text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                  </svg>
+                </button>
+              </div>
+            `).join('');
+
+        // 2. 투자 세부 (부동산 / 국내주식 / 해외주식) HTML
+        const investSubSectionsHtml = INVEST_SUB_META.map((sub) => {
+          const list = pAssets[sub.key] || [];
+          const subSum = list.reduce((acc, cur) => acc + parseAmount(cur.amount), 0);
+
+          const subItemsHtml = list.length === 0
+            ? `<div class="text-center py-2.5 text-xs text-slate-400 bg-slate-50/60 rounded-xl border border-dashed border-slate-200">
+                 등록된 ${sub.title} 자산이 없습니다.
+               </div>`
+            : list.map((item) => `
+                <div class="flex items-center gap-2 bg-slate-50/70 hover:bg-white border border-slate-100 rounded-2xl px-3 py-2 transition">
+                  <input
+                    type="text"
+                    value="${escapeHtml(item.label)}"
+                    aria-label="${sub.title} 항목명"
+                    onchange="updateAssetItemField('${cfg.personKey}', '${sub.key}', '${item.id}', 'label', this.value)"
+                    class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:bg-slate-50 rounded-lg px-1.5 py-0.5 transition"
+                  />
+                  <div class="flex items-center gap-1 shrink-0">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      value="${parseAmount(item.amount).toLocaleString('ko-KR')}"
+                      aria-label="${sub.title} 평가금액"
+                      oninput="handleAmountInputFormat(this)"
+                      onchange="updateAssetItemField('${cfg.personKey}', '${sub.key}', '${item.id}', 'amount', this.value)"
+                      class="w-28 sm:w-32 text-right bg-white border border-slate-200/70 ${focusBorderStyle} rounded-xl px-2.5 py-1 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none transition"
+                    />
+                    <span class="text-xs font-medium text-slate-500">원</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="deleteAssetItem('${cfg.personKey}', '${sub.key}', '${item.id}')"
+                    title="항목 삭제"
+                    class="p-1 rounded-xl text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+              `).join('');
+
+          return `
+            <div class="bg-white/80 border border-slate-100 rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold ${sub.badgeBg}">
+                  ${sub.icon} ${sub.title}
+                </span>
+                <span class="text-xs sm:text-sm font-bold ${sub.totalColor}">
+                  ${formatCurrency(subSum)}
+                </span>
+              </div>
+
+              <div class="space-y-1.5">
+                ${subItemsHtml}
+              </div>
+
+              <form
+                onsubmit="handleAddAssetItem(event, '${cfg.personKey}', '${sub.key}')"
+                class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1.5 border-t border-slate-100"
+              >
+                <input
+                  type="text"
+                  name="label"
+                  placeholder="${sub.placeholder}"
+                  required
+                  class="flex-1 min-w-0 bg-white border border-slate-200/80 ${focusBorderStyle} rounded-xl px-2.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
+                />
+                <div class="flex items-center gap-1.5">
+                  <div class="relative flex-1 sm:w-28">
+                    <input
+                      type="text"
+                      name="amount"
+                      inputmode="numeric"
+                      placeholder="평가금액"
+                      required
+                      oninput="handleAmountInputFormat(this)"
+                      class="w-full text-right bg-white border border-slate-200/80 ${focusBorderStyle} rounded-xl pl-2.5 pr-6 py-1.5 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
+                    />
+                    <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">원</span>
+                  </div>
+                  <button
+                    type="submit"
+                    class="px-3 py-1.5 rounded-xl ${accentBtnStyle} text-xs font-semibold shadow-2xs transition active:scale-95 shrink-0"
+                  >
+                    + 추가
+                  </button>
+                </div>
+              </form>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="${cardStyle} border rounded-[2rem] p-5 sm:p-6 shadow-2xs flex flex-col gap-4">
+            <!-- 개인 자산 카드 상단 헤더 -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${headerBadgeStyle}">
+                  ${isSky ? '💙 Me Assets' : '💖 Partner Assets'}
+                </span>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-800">
+                  ${escapeHtml(cfg.name)}의 자산 현황
+                </h3>
+              </div>
+              <span class="text-sm sm:text-base font-extrabold text-purple-800 bg-white/90 px-3 py-1 rounded-xl shadow-2xs">
+                총 ${formatCurrency(t.total)}
+              </span>
+            </div>
+
+            <!-- 개인별 적금 vs 투자 요약 및 포트폴리오 비율 바 -->
+            <div class="bg-white/85 border border-white rounded-2xl p-3.5 space-y-2.5">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <p class="text-[11px] font-medium text-slate-400">1. 적금 자산 합계</p>
+                  <p class="text-sm sm:text-base font-bold text-emerald-700 mt-0.5">${formatCurrency(t.savingsSum)}</p>
+                </div>
+                <div>
+                  <p class="text-[11px] font-medium text-slate-400">2. 투자 자산 합계</p>
+                  <p class="text-sm sm:text-base font-bold text-indigo-700 mt-0.5">${formatCurrency(t.investSum)}</p>
+                </div>
+              </div>
+
+              <!-- 투자 세부 최종 요약 (세부 항목 숨김 시에도 한눈에 확인 가능) -->
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+                <div class="bg-amber-50/70 rounded-xl py-1.5 px-2">
+                  <p class="text-[10px] font-medium text-amber-700/80">🏢 부동산</p>
+                  <p class="text-xs font-bold text-amber-900 mt-0.5">${formatCurrency(t.realEstateSum)}</p>
+                </div>
+                <div class="bg-sky-50/70 rounded-xl py-1.5 px-2">
+                  <p class="text-[10px] font-medium text-sky-700/80">📈 국내주식</p>
+                  <p class="text-xs font-bold text-sky-900 mt-0.5">${formatCurrency(t.domesticSum)}</p>
+                </div>
+                <div class="bg-indigo-50/70 rounded-xl py-1.5 px-2">
+                  <p class="text-[10px] font-medium text-indigo-700/80">🌎 해외주식</p>
+                  <p class="text-xs font-bold text-indigo-900 mt-0.5">${formatCurrency(t.overseasSum)}</p>
+                </div>
+              </div>
+
+              <div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+                  <div style="width: ${savPct}%" class="bg-emerald-400 transition-all duration-500" title="적금"></div>
+                  <div style="width: ${rePct}%" class="bg-amber-400 transition-all duration-500" title="부동산"></div>
+                  <div style="width: ${domPct}%" class="bg-sky-400 transition-all duration-500" title="국내주식"></div>
+                  <div style="width: ${ovsPct}%" class="bg-indigo-400 transition-all duration-500" title="해외주식"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-slate-500">
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>적금</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>부동산</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span>국내주식</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>해외주식</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 세부 자산 입력 영역 (숨김 토글 가능) -->
+            <div class="${isAssetsCollapsed ? 'hidden' : 'space-y-4'}">
+              <!-- 1. 적금 자산 섹션 -->
+              <section class="bg-white/75 backdrop-blur-xs border border-white rounded-3xl p-4 sm:p-5 shadow-2xs">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-100/80 text-emerald-800">
+                    🐷 1. 적금 (예금 · 적금 · 청약)
+                  </span>
+                  <span class="text-sm sm:text-base font-bold text-emerald-700">
+                    ${formatCurrency(t.savingsSum)}
+                  </span>
+                </div>
+
+                <div class="space-y-2 mb-3">
+                  ${savingsItemsHtml}
+                </div>
+
+                <form
+                  onsubmit="handleAddAssetItem(event, '${cfg.personKey}', 'savings')"
+                  class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100/80"
+                >
+                  <input
+                    type="text"
+                    name="label"
+                    placeholder="예: 청년도약계좌, 주택청약, 파킹통장"
+                    required
+                    class="flex-1 min-w-0 bg-white border border-slate-200/80 ${focusBorderStyle} rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
+                  />
+                  <div class="flex items-center gap-2">
+                    <div class="relative flex-1 sm:w-32">
+                      <input
+                        type="text"
+                        name="amount"
+                        inputmode="numeric"
+                        placeholder="현재 잔액"
+                        required
+                        oninput="handleAmountInputFormat(this)"
+                        class="w-full text-right bg-white border border-slate-200/80 ${focusBorderStyle} rounded-xl pl-3 pr-7 py-2 text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
+                      />
+                      <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                    </div>
+                    <button
+                      type="submit"
+                      class="px-3.5 py-2 rounded-xl ${accentBtnStyle} text-xs sm:text-sm font-semibold shadow-2xs transition active:scale-95 shrink-0"
+                    >
+                      + 추가
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <!-- 2. 투자 자산 섹션 (부동산 / 국내주식 / 해외주식) -->
+              <section class="bg-white/75 backdrop-blur-xs border border-white rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-100/80 text-indigo-800">
+                    📊 2. 투자 (부동산 · 국내주식 · 해외주식)
+                  </span>
+                  <span class="text-sm sm:text-base font-bold text-indigo-700">
+                    ${formatCurrency(t.investSum)}
+                  </span>
+                </div>
+
+                <div class="space-y-3">
+                  ${investSubSectionsHtml}
+                </div>
+              </section>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 데이트 통장 지출 계획서 & 결과 렌더링
+    function renderDateAccountSection() {
+      const dateDetailsGrid = document.getElementById('dateAccountDetailsGrid');
+      if (dateDetailsGrid) {
+        if (getCollapsedState().dateAccount) {
+          dateDetailsGrid.classList.add('hidden');
+        } else {
+          dateDetailsGrid.classList.remove('hidden');
+        }
+      }
+
+      const dateAcc = appState.dateAccount || { extraFund: 0, plans: [], results: [] };
+      const autoPooled = getAutoPooledDateAmount();
+      const extraFund = parseAmount(dateAcc.extraFund);
+      const totalBudget = autoPooled + extraFund;
+
+      const plansTotal = (dateAcc.plans || []).reduce((sum, item) => sum + parseAmount(item.amount), 0);
+      const resultsTotal = (dateAcc.results || []).reduce((sum, item) => sum + parseAmount(item.amount), 0);
+
+      const planVsResultDiff = plansTotal - resultsTotal;
+      const finalRemaining = totalBudget - resultsTotal;
+      const planRatio = totalBudget > 0 ? Math.round((plansTotal / totalBudget) * 100) : 0;
+
+      // 요약 카드 업데이트
+      document.getElementById('dateAutoPooledAmount').textContent = formatCurrency(autoPooled);
+
+      const extraInput = document.getElementById('dateExtraFundInput');
+      if (extraInput && document.activeElement !== extraInput) {
+        extraInput.value = extraFund.toLocaleString('ko-KR');
+      }
+      document.getElementById('dateTotalBudgetSub').textContent = `총 가용 예산: ${formatCurrency(totalBudget)}`;
+
+      document.getElementById('datePlannedTotalAmount').textContent = formatCurrency(plansTotal);
+      document.getElementById('datePlanRatioText').textContent = `예산 대비 ${planRatio}% 계획`;
+
+      document.getElementById('dateResultTotalAmount').textContent = formatCurrency(resultsTotal);
+      const remTextEl = document.getElementById('dateFinalRemainingText');
+      remTextEl.textContent = `최종 남는 잔액: ${formatCurrency(finalRemaining)}`;
+      remTextEl.className = `text-[11px] mt-1 font-semibold ${finalRemaining < 0 ? 'text-rose-600' : 'text-emerald-700/80'}`;
+
+      // 계획 대비 결과 차액 배지 업데이트
+      const diffBadge = document.getElementById('datePlanVsResultBadge');
+      if (planVsResultDiff > 0) {
+        diffBadge.textContent = `계획보다 ${formatCurrency(planVsResultDiff)} 절약 중`;
+        diffBadge.className = 'text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-2xl bg-emerald-100 text-emerald-700';
+      } else if (planVsResultDiff < 0) {
+        diffBadge.textContent = `계획보다 ${formatCurrency(Math.abs(planVsResultDiff))} 초과 지출`;
+        diffBadge.className = 'text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-2xl bg-rose-100 text-rose-700';
+      } else {
+        diffBadge.textContent = '계획 대비 차액 0원';
+        diffBadge.className = 'text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-2xl bg-purple-100 text-purple-700';
+      }
+
+      // 소계 및 건수 배지
+      document.getElementById('datePlanSubtotalBadge').textContent = formatCurrency(plansTotal);
+      document.getElementById('datePlanCountBadge').textContent = `${(dateAcc.plans || []).length}건`;
+
+      document.getElementById('dateResultSubtotalBadge').textContent = formatCurrency(resultsTotal);
+      document.getElementById('dateResultCountBadge').textContent = `${(dateAcc.results || []).length}건`;
+
+      // 계획서 리스트 렌더링
+      const plansContainer = document.getElementById('datePlansListContainer');
+      plansContainer.innerHTML = (dateAcc.plans || []).length === 0
+        ? `<div class="text-center py-4 text-xs text-slate-400 bg-white/50 rounded-2xl border border-dashed border-slate-200">
+             등록된 지출 계획이 없습니다. 아래에서 추가해 보세요!
+           </div>`
+        : dateAcc.plans.map((item) => `
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white/90 hover:bg-white border border-slate-100 rounded-2xl px-3 py-2.5 shadow-2xs transition">
+              <input
+                type="text"
+                value="${escapeHtml(item.label)}"
+                aria-label="계획 항목명"
+                onchange="updateDateItemField('plans', '${item.id}', 'label', this.value)"
+                class="flex-1 min-w-[120px] bg-transparent text-sm font-medium text-slate-700 focus:outline-none focus:bg-slate-50 rounded-lg px-1.5 py-0.5 transition"
+              />
+              <input
+                type="text"
+                value="${escapeHtml(item.note || '')}"
+                placeholder="시기/메모"
+                aria-label="계획 메모"
+                onchange="updateDateItemField('plans', '${item.id}', 'note', this.value)"
+                class="w-24 sm:w-28 bg-sky-50/70 focus:bg-white border border-transparent focus:border-sky-300 rounded-xl px-2 py-1 text-xs text-sky-800 placeholder:text-slate-400 focus:outline-none transition"
+              />
+              <div class="flex items-center gap-1 shrink-0">
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  value="${parseAmount(item.amount).toLocaleString('ko-KR')}"
+                  aria-label="계획 금액"
+                  oninput="handleAmountInputFormat(this)"
+                  onchange="updateDateItemField('plans', '${item.id}', 'amount', this.value)"
+                  class="w-24 sm:w-28 text-right bg-slate-50/80 focus:bg-white border border-transparent focus:border-sky-400 rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 focus:outline-none transition"
+                />
+                <span class="text-xs font-medium text-slate-500">원</span>
+              </div>
+              <button
+                type="button"
+                onclick="deleteDateItem('plans', '${item.id}')"
+                title="계획 삭제"
+                class="p-1.5 rounded-xl text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+              </button>
+            </div>
+          `).join('');
+
+      // 지출 결과 리스트 렌더링
+      const resultsContainer = document.getElementById('dateResultsListContainer');
+      resultsContainer.innerHTML = (dateAcc.results || []).length === 0
+        ? `<div class="text-center py-4 text-xs text-slate-400 bg-white/50 rounded-2xl border border-dashed border-slate-200">
+             등록된 실제 지출 결과가 없습니다. 아래에서 추가해 보세요!
+           </div>`
+        : dateAcc.results.map((item) => `
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white/90 hover:bg-white border border-slate-100 rounded-2xl px-3 py-2.5 shadow-2xs transition">
+              <input
+                type="text"
+                value="${escapeHtml(item.label)}"
+                aria-label="실제 지출 항목명"
+                onchange="updateDateItemField('results', '${item.id}', 'label', this.value)"
+                class="flex-1 min-w-[120px] bg-transparent text-sm font-medium text-slate-700 focus:outline-none focus:bg-slate-50 rounded-lg px-1.5 py-0.5 transition"
+              />
+              <input
+                type="text"
+                value="${escapeHtml(item.note || '')}"
+                placeholder="날짜/메모"
+                aria-label="지출 메모"
+                onchange="updateDateItemField('results', '${item.id}', 'note', this.value)"
+                class="w-24 sm:w-28 bg-rose-50/70 focus:bg-white border border-transparent focus:border-rose-300 rounded-xl px-2 py-1 text-xs text-rose-800 placeholder:text-slate-400 focus:outline-none transition"
+              />
+              <div class="flex items-center gap-1 shrink-0">
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  value="${parseAmount(item.amount).toLocaleString('ko-KR')}"
+                  aria-label="실제 지출 금액"
+                  oninput="handleAmountInputFormat(this)"
+                  onchange="updateDateItemField('results', '${item.id}', 'amount', this.value)"
+                  class="w-24 sm:w-28 text-right bg-slate-50/80 focus:bg-white border border-transparent focus:border-rose-400 rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 focus:outline-none transition"
+                />
+                <span class="text-xs font-medium text-slate-500">원</span>
+              </div>
+              <button
+                type="button"
+                onclick="deleteDateItem('results', '${item.id}')"
+                title="결과 삭제"
+                class="p-1.5 rounded-xl text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+              </button>
+            </div>
+          `).join('');
+    }
+
+    // 전체 UI 렌더링
+    function renderApp() {
+      updateCollapseButtonsUI();
+      const meName = appState.columns[0]?.name || '나';
+      const gfName = appState.columns[1]?.name || '여자친구';
+      const isExpensesCollapsed = getCollapsedState().expenses;
+
+      // 최상단 목표 및 공동 보상 입력칸 동기화
+      const goalLabelMe = document.getElementById('goalLabelMe');
+      const goalLabelGf = document.getElementById('goalLabelGf');
+      if (goalLabelMe) goalLabelMe.textContent = `💙 ${meName}의 이번 달 지출 줄이기 목표`;
+      if (goalLabelGf) goalLabelGf.textContent = `💖 ${gfName}의 이번 달 지출 줄이기 목표`;
+
+      const goalInputMe = document.getElementById('goalInputMe');
+      const goalInputGf = document.getElementById('goalInputGf');
+      const goalRewardInput = document.getElementById('goalRewardInput');
+      if (goalInputMe && document.activeElement !== goalInputMe) {
+        goalInputMe.value = appState.savingGoals?.me || '';
+      }
+      if (goalInputGf && document.activeElement !== goalInputGf) {
+        goalInputGf.value = appState.savingGoals?.gf || '';
+      }
+      if (goalRewardInput && document.activeElement !== goalRewardInput) {
+        goalRewardInput.value = appState.savingGoals?.reward || '';
+      }
+
+      // 부제목 동기화
+      const subtitleInput = document.getElementById('sheetSubtitle');
+      if (subtitleInput && document.activeElement !== subtitleInput && subtitleInput.value !== appState.subtitle) {
+        subtitleInput.value = appState.subtitle;
+      }
+
+      const container = document.getElementById('columnsContainer');
+      if (!container) return;
+
+      let combinedIncome = 0;
+      let combinedFixed = 0;
+      let combinedSavings = 0;
+
+      // 양쪽 두 칸 HTML 생성
+      const columnsHtml = appState.columns.map((col, colIndex) => {
+        const totals = getColumnTotals(col);
+        combinedIncome += totals.income;
+        combinedFixed += totals.fixed;
+        combinedSavings += totals.savings;
+
+        const isSky = col.theme === 'sky';
+        const cardStyle = isSky
+          ? 'bg-[#F4F9FF]/90 border-sky-200/80'
+          : 'bg-[#FFF5F7]/90 border-rose-200/80';
+        const headerBadgeStyle = isSky
+          ? 'bg-sky-200/70 text-sky-800'
+          : 'bg-rose-200/70 text-rose-800';
+        const accentBtnStyle = isSky
+          ? 'bg-sky-500 hover:bg-sky-600 text-white'
+          : 'bg-rose-400 hover:bg-rose-500 text-white';
+        const focusBorderStyle = isSky
+          ? 'focus:border-sky-400'
+          : 'focus:border-rose-400';
+
+        // 각 칸 내부의 3가지 섹션 (1. 수입, 2. 고정비, 3. 저축금액) 렌더링
+        const sectionsHtml = CATEGORY_META.map((cat) => {
+          const items = col.categories[cat.key] || [];
+          const catSum = items.reduce((acc, cur) => acc + parseAmount(cur.amount), 0);
+
+          const itemsListHtml = items.length === 0
+            ? `<div class="text-center py-4 text-xs text-slate-400 bg-white/50 rounded-2xl border border-dashed border-slate-200">
+                 등록된 ${cat.title} 내역이 없습니다. 아래에서 추가해 보세요!
+               </div>`
+            : items.map((item) => `
+                <div class="group flex items-center gap-2 bg-white/90 hover:bg-white border border-slate-100 rounded-2xl px-3.5 py-2.5 shadow-2xs transition">
+                  <!-- 항목명 수정 인풋 -->
+                  <input
+                    type="text"
+                    value="${escapeHtml(item.label)}"
+                    aria-label="항목명"
+                    onchange="updateItemLabel(${colIndex}, '${cat.key}', '${item.id}', this.value)"
+                    class="flex-1 min-w-0 bg-transparent text-sm font-medium text-slate-700 focus:outline-none focus:bg-slate-50 rounded-lg px-1.5 py-0.5 transition"
+                  />
+                  <!-- 금액 수정 인풋 -->
+                  <div class="flex items-center gap-1 shrink-0">
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      value="${parseAmount(item.amount).toLocaleString('ko-KR')}"
+                      aria-label="금액"
+                      oninput="handleAmountInputFormat(this)"
+                      onchange="updateItemAmount(${colIndex}, '${cat.key}', '${item.id}', this.value)"
+                      class="w-24 sm:w-28 text-right bg-slate-50/80 focus:bg-white border border-transparent ${focusBorderStyle} rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 focus:outline-none transition"
+                    />
+                    <span class="text-xs font-medium text-slate-500">원</span>
+                  </div>
+                  <!-- 삭제 버튼 -->
+                  <button
+                    type="button"
+                    onclick="deleteItem(${colIndex}, '${cat.key}', '${item.id}')"
+                    title="항목 삭제"
+                    class="p-1.5 rounded-xl text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+              `).join('');
+
+          return `
+            <section class="bg-white/75 backdrop-blur-xs border border-white rounded-3xl p-4 sm:p-5 shadow-2xs">
+              <!-- 섹션 제목 (1. 수입 / 2. 고정비 / 3. 저축금액) & 소계 -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl text-xs font-bold ${cat.badgeBg}">
+                    ${cat.icon} ${cat.number} ${cat.title}
+                  </span>
+                </div>
+                <span class="text-sm sm:text-base font-bold ${cat.totalColor}">
+                  ${formatCurrency(catSum)}
+                </span>
+              </div>
+
+              <!-- 항목 리스트 -->
+              <div class="space-y-2 mb-3">
+                ${itemsListHtml}
+              </div>
+
+              <!-- 새 항목 추가 폼 -->
+              <form
+                onsubmit="handleAddItem(event, ${colIndex}, '${cat.key}')"
+                class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-100/80"
+              >
+                <input
+                  type="text"
+                  name="label"
+                  placeholder="${cat.placeholder}"
+                  required
+                  class="flex-1 min-w-0 bg-white border border-slate-200/80 ${focusBorderStyle} rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none transition"
+                />
+                <div class="flex items-center gap-2">
+                  <div class="relative flex-1 sm:w-32">
+                    <input
+                      type="text"
+                      name="amount"
+                      inputmode="numeric"
+                      placeholder="금액"
+                      required
+                      oninput="handleAmountInputFormat(this)"
+                      class="w-full text-right bg-white border border-slate-200/80 ${focusBorderStyle} rounded-xl pl-3 pr-7 py-2 text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none transition"
+                    />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                  </div>
+                  <button
+                    type="submit"
+                    class="px-3.5 py-2 rounded-xl ${accentBtnStyle} text-xs sm:text-sm font-semibold shadow-2xs transition active:scale-95 shrink-0"
+                  >
+                    + 추가
+                  </button>
+                </div>
+              </form>
+            </section>
+          `;
+        }).join('');
+
+        return `
+          <div class="${cardStyle} border rounded-[2rem] p-5 sm:p-7 shadow-sm flex flex-col gap-5">
+            <!-- 사람 이름 헤더 (수정 가능) -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${headerBadgeStyle}">
+                  ${isSky ? '💙 Me' : '💖 Partner'}
+                </span>
+                <input
+                  type="text"
+                  value="${escapeHtml(col.name)}"
+                  aria-label="이름 수정"
+                  onchange="updateColumnName(${colIndex}, this.value)"
+                  class="w-32 sm:w-40 bg-white/70 hover:bg-white focus:bg-white border border-transparent ${focusBorderStyle} rounded-xl px-2.5 py-1 text-xl sm:text-2xl font-bold text-slate-800 focus:outline-none transition"
+                />
+              </div>
+              <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-white/90 text-slate-600 shadow-2xs">
+                저축률 <strong class="text-emerald-600">${totals.savingsRate}%</strong>
+              </span>
+            </div>
+
+            <!-- 개인별 4단 요약 카드 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-white/80 rounded-2xl p-3.5 border border-white">
+              <div>
+                <p class="text-[11px] font-medium text-slate-400">1. 총 수입</p>
+                <p class="text-xs sm:text-sm font-bold text-sky-700 mt-0.5">${formatCurrency(totals.income)}</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium text-slate-400">2. 총 고정비</p>
+                <p class="text-xs sm:text-sm font-bold text-amber-700 mt-0.5">${formatCurrency(totals.fixed)}</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium text-slate-400">3. 총 저축</p>
+                <p class="text-xs sm:text-sm font-bold text-emerald-700 mt-0.5">${formatCurrency(totals.savings)}</p>
+              </div>
+              <div>
+                <p class="text-[11px] font-medium text-slate-400">남는 돈(잔액)</p>
+                <p class="text-xs sm:text-sm font-bold ${totals.balance < 0 ? 'text-rose-600' : 'text-purple-700'} mt-0.5">
+                  ${formatCurrency(totals.balance)}
+                </p>
+              </div>
+            </div>
+
+            <!-- 1. 수입 / 2. 고정비 / 3. 저축금액 섹션들 (숨김 토글 가능) -->
+            <div class="${isExpensesCollapsed ? 'hidden' : 'space-y-4'}">
+              ${sectionsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = columnsHtml;
+
+      // 상단 합산 요약 업데이트
+      const combinedBalance = combinedIncome - combinedFixed - combinedSavings;
+      const combinedSavingsRate = combinedIncome > 0
+        ? Math.round((combinedSavings / combinedIncome) * 100)
+        : 0;
+
+      document.getElementById('totalCombinedIncome').textContent = formatCurrency(combinedIncome);
+      document.getElementById('totalCombinedFixed').textContent = formatCurrency(combinedFixed);
+      document.getElementById('totalCombinedSavings').textContent = formatCurrency(combinedSavings);
+
+      const balanceEl = document.getElementById('totalCombinedBalance');
+      balanceEl.textContent = formatCurrency(combinedBalance);
+      balanceEl.className = `text-lg sm:text-xl font-bold ${combinedBalance < 0 ? 'text-rose-600' : 'text-purple-900'}`;
+
+      document.getElementById('combinedSavingsRate').textContent = `합산 저축률 ${combinedSavingsRate}%`;
+
+      // 비율 바 업데이트
+      if (combinedIncome > 0) {
+        const fixedPct = Math.min(100, Math.max(0, (combinedFixed / combinedIncome) * 100));
+        const savingsPct = Math.min(100 - fixedPct, Math.max(0, (combinedSavings / combinedIncome) * 100));
+        const remPct = Math.max(0, 100 - fixedPct - savingsPct);
+
+        document.getElementById('barFixed').style.width = `${fixedPct}%`;
+        document.getElementById('barSavings').style.width = `${savingsPct}%`;
+        document.getElementById('barRemaining').style.width = `${remPct}%`;
+      } else {
+        document.getElementById('barFixed').style.width = '0%';
+        document.getElementById('barSavings').style.width = '0%';
+        document.getElementById('barRemaining').style.width = '0%';
+      }
+      // 매달 각자의 자산 성장 그래프, 데이트 통장 지출 계획서/결과, 각자의 자산 현황 체크 렌더링
+      renderAssetGrowthChart();
+      renderDateAccountSection();
+      renderAssetsSection();
+    }
+
+    // 부제목 변경 이벤트 연결 (디바운스 자동 저장)
+    document.getElementById('sheetSubtitle').addEventListener('input', (e) => {
+      appState.subtitle = e.target.value;
+      if (subtitleDebounceTimer) clearTimeout(subtitleDebounceTimer);
+      subtitleDebounceTimer = setTimeout(() => {
+        saveStateToLocal();
+      }, 300);
+    });
+
+    // 이름 수정
+    function updateColumnName(colIndex, newName) {
+      const trimmed = newName.trim();
+      if (!trimmed) {
+        renderApp();
+        return;
+      }
+      appState.columns[colIndex].name = trimmed;
+      renderApp();
+      saveStateToLocal();
+      showToast(`이름이 '${trimmed}'(으)로 변경되었습니다.`);
+    }
+
+    // 지출 내역 새 항목 추가
+    function handleAddItem(event, colIndex, categoryKey) {
+      event.preventDefault();
+      const form = event.target;
+      const labelInput = form.elements.label;
+      const amountInput = form.elements.amount;
+
+      const label = labelInput.value.trim();
+      const amount = parseAmount(amountInput.value);
+
+      if (!label) return;
+
+      const newItem = {
+        id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        label,
+        amount
+      };
+
+      appState.columns[colIndex].categories[categoryKey].push(newItem);
+      renderApp();
+      saveStateToLocal();
+      showToast(`'${label}' 항목이 추가되었습니다.`);
+    }
+
+    // 지출 내역 항목명 수정
+    function updateItemLabel(colIndex, categoryKey, itemId, newLabel) {
+      const trimmed = newLabel.trim();
+      const list = appState.columns[colIndex].categories[categoryKey];
+      const target = list.find((item) => item.id === itemId);
+      if (target && trimmed) {
+        target.label = trimmed;
+        saveStateToLocal();
+      }
+      renderApp();
+    }
+
+    // 지출 내역 항목 금액 수정
+    function updateItemAmount(colIndex, categoryKey, itemId, newAmountStr) {
+      const parsed = parseAmount(newAmountStr);
+      const list = appState.columns[colIndex].categories[categoryKey];
+      const target = list.find((item) => item.id === itemId);
+      if (target) {
+        target.amount = parsed;
+        saveStateToLocal();
+      }
+      renderApp();
+    }
+
+    // 지출 내역 항목 삭제
+    function deleteItem(colIndex, categoryKey, itemId) {
+      const list = appState.columns[colIndex].categories[categoryKey];
+      appState.columns[colIndex].categories[categoryKey] = list.filter((item) => item.id !== itemId);
+      renderApp();
+      saveStateToLocal();
+      showToast('항목이 삭제되었습니다.');
+    }
+
+    // 자산 현황 항목 추가
+    function handleAddAssetItem(event, personKey, assetKey) {
+      event.preventDefault();
+      const form = event.target;
+      const label = form.elements.label.value.trim();
+      const amount = parseAmount(form.elements.amount.value);
+
+      if (!label) return;
+      if (!appState.assets) {
+        appState.assets = { me: getDefaultPersonAssets('me'), gf: getDefaultPersonAssets('gf') };
+      }
+      if (!appState.assets[personKey]) {
+        appState.assets[personKey] = getDefaultPersonAssets(personKey);
+      }
+      if (!Array.isArray(appState.assets[personKey][assetKey])) {
+        appState.assets[personKey][assetKey] = [];
+      }
+
+      appState.assets[personKey][assetKey].push({
+        id: 'ast_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        label,
+        amount
+      });
+
+      renderApp();
+      saveStateToLocal();
+      showToast(`'${label}' 자산 항목이 추가되었습니다.`);
+    }
+
+    // 자산 현황 항목 수정
+    function updateAssetItemField(personKey, assetKey, itemId, field, value) {
+      const list = appState.assets?.[personKey]?.[assetKey] || [];
+      const target = list.find((item) => item.id === itemId);
+      if (!target) {
+        renderApp();
+        return;
+      }
+      if (field === 'label') {
+        const trimmed = value.trim();
+        if (trimmed) target.label = trimmed;
+      } else if (field === 'amount') {
+        target.amount = parseAmount(value);
+      }
+      renderApp();
+      saveStateToLocal();
+    }
+
+    // 자산 현황 항목 삭제
+    function deleteAssetItem(personKey, assetKey, itemId) {
+      if (!appState.assets?.[personKey]?.[assetKey]) return;
+      appState.assets[personKey][assetKey] = appState.assets[personKey][assetKey].filter((item) => item.id !== itemId);
+      renderApp();
+      saveStateToLocal();
+      showToast('자산 항목이 삭제되었습니다.');
+    }
+
+    // 데이트 통장 기존 잔액/추가 입금액 수정
+    function updateDateExtraFund(newAmountStr) {
+      if (!appState.dateAccount) appState.dateAccount = { extraFund: 0, plans: [], results: [] };
+      appState.dateAccount.extraFund = parseAmount(newAmountStr);
+      renderApp();
+      saveStateToLocal();
+      showToast('데이트 통장 기존 잔액/추가 입금액이 반영되었습니다.');
+    }
+
+    // 데이트 통장 계획/결과 항목 추가
+    function handleAddDateItem(event, listKey) {
+      event.preventDefault();
+      const form = event.target;
+      const label = form.elements.label.value.trim();
+      const note = (form.elements.note.value || '').trim();
+      const amount = parseAmount(form.elements.amount.value);
+
+      if (!label) return;
+      if (!appState.dateAccount) appState.dateAccount = { extraFund: 0, plans: [], results: [] };
+
+      appState.dateAccount[listKey].push({
+        id: 'date_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        label,
+        note,
+        amount
+      });
+
+      renderApp();
+      saveStateToLocal();
+      showToast(listKey === 'plans' ? `'${label}' 지출 계획이 추가되었습니다.` : `'${label}' 지출 결과가 기록되었습니다.`);
+    }
+
+    // 데이트 통장 계획/결과 항목 수정
+    function updateDateItemField(listKey, itemId, field, value) {
+      const list = appState.dateAccount?.[listKey] || [];
+      const target = list.find((item) => item.id === itemId);
+      if (!target) {
+        renderApp();
+        return;
+      }
+      if (field === 'label') {
+        const trimmed = value.trim();
+        if (trimmed) target.label = trimmed;
+      } else if (field === 'note') {
+        target.note = value.trim();
+      } else if (field === 'amount') {
+        target.amount = parseAmount(value);
+      }
+      renderApp();
+      saveStateToLocal();
+    }
+
+    // 데이트 통장 계획/결과 항목 삭제
+    function deleteDateItem(listKey, itemId) {
+      if (!appState.dateAccount?.[listKey]) return;
+      appState.dateAccount[listKey] = appState.dateAccount[listKey].filter((item) => item.id !== itemId);
+      renderApp();
+      saveStateToLocal();
+      showToast('항목이 삭제되었습니다.');
+    }
+
+    // 초기화 확인 UI 토글
+    function toggleResetConfirm(show) {
+      const trigger = document.getElementById('resetTriggerBtn');
+      const box = document.getElementById('resetConfirmBox');
+      if (show) {
+        trigger.classList.add('hidden');
+        box.classList.remove('hidden');
+        box.classList.add('inline-flex');
+      } else {
+        trigger.classList.remove('hidden');
+        box.classList.add('hidden');
+        box.classList.remove('inline-flex');
+      }
+    }
+
+    // 전체 비우기
+    function clearAllData() {
+      const currentLabel = appState.monthLabel || '2026년 12월';
+      appState = getEmptyData(currentLabel);
+      workspaceState.months[workspaceState.activeMonthId] = appState;
+      renderApp();
+      saveStateToLocal();
+      toggleResetConfirm(false);
+      showToast(`[${currentLabel}] 내역이 깔끔하게 비워졌습니다.`);
+    }
+
+    // 기본 입력 데이터 복원
+    function loadSampleData() {
+      const currentLabel = appState.monthLabel || '2026년 12월';
+      appState = getInitialSampleData(currentLabel);
+      workspaceState.months[workspaceState.activeMonthId] = appState;
+      renderApp();
+      saveStateToLocal();
+      toggleResetConfirm(false);
+      showToast('입력하신 기본 지출 내역으로 복원되었습니다.');
+    }
+
+    // 카카오톡 공유용 텍스트 요약 복사
+    function copySummaryToClipboard() {
+      const lines = [];
+      const meName = appState.columns[0]?.name || '나';
+      const gfName = appState.columns[1]?.name || '여자친구';
+
+      lines.push(`[지출 내역서] ${appState.subtitle}`);
+      lines.push('==============================');
+      lines.push(`🎯 이번 달 각자의 지출 줄이기 목표`);
+      lines.push(`- ${meName}: ${appState.savingGoals?.me || '(미입력)'}`);
+      lines.push(`- ${gfName}: ${appState.savingGoals?.gf || '(미입력)'}`);
+      lines.push(`🎁 목표 달성 시 공동 보상: ${appState.savingGoals?.reward || '(미입력)'}`);
+      lines.push('==============================');
+
+      let totalInc = 0;
+      let totalFix = 0;
+      let totalSav = 0;
+
+      appState.columns.forEach((col) => {
+        const totals = getColumnTotals(col);
+        totalInc += totals.income;
+        totalFix += totals.fixed;
+        totalSav += totals.savings;
+
+        lines.push(`\n■ ${col.name}`);
+        lines.push(`1. 수입: ${formatCurrency(totals.income)}`);
+        col.categories.income.forEach((i) => lines.push(`  - ${i.label}: ${formatCurrency(i.amount)}`));
+
+        lines.push(`2. 고정비: ${formatCurrency(totals.fixed)}`);
+        col.categories.fixed.forEach((i) => lines.push(`  - ${i.label}: ${formatCurrency(i.amount)}`));
+
+        lines.push(`3. 저축금액: ${formatCurrency(totals.savings)} (저축률 ${totals.savingsRate}%)`);
+        col.categories.savings.forEach((i) => lines.push(`  - ${i.label}: ${formatCurrency(i.amount)}`));
+
+        lines.push(`👉 남는 돈(잔액): ${formatCurrency(totals.balance)}`);
+      });
+
+      const meAssetTotals = getPersonAssetTotals('me');
+      const gfAssetTotals = getPersonAssetTotals('gf');
+
+      lines.push('\n==============================');
+      lines.push(`🏦 각자의 자산 현황 체크`);
+      lines.push(`• ${meName} 총 자산: ${formatCurrency(meAssetTotals.total)} (적금 ${formatCurrency(meAssetTotals.savingsSum)} / 투자 ${formatCurrency(meAssetTotals.investSum)})`);
+      lines.push(`  - 투자 세부: 부동산 ${formatCurrency(meAssetTotals.realEstateSum)} · 국내주식 ${formatCurrency(meAssetTotals.domesticSum)} · 해외주식 ${formatCurrency(meAssetTotals.overseasSum)}`);
+      lines.push(`• ${gfName} 총 자산: ${formatCurrency(gfAssetTotals.total)} (적금 ${formatCurrency(gfAssetTotals.savingsSum)} / 투자 ${formatCurrency(gfAssetTotals.investSum)})`);
+      lines.push(`  - 투자 세부: 부동산 ${formatCurrency(gfAssetTotals.realEstateSum)} · 국내주식 ${formatCurrency(gfAssetTotals.domesticSum)} · 해외주식 ${formatCurrency(gfAssetTotals.overseasSum)}`);
+      lines.push(`👉 두 사람 합산 총 자산: ${formatCurrency(meAssetTotals.total + gfAssetTotals.total)}`);
+
+      const autoPooled = getAutoPooledDateAmount();
+      const extraFund = parseAmount(appState.dateAccount?.extraFund);
+      const totalDateBudget = autoPooled + extraFund;
+      const plans = appState.dateAccount?.plans || [];
+      const results = appState.dateAccount?.results || [];
+      const plansSum = plans.reduce((s, i) => s + parseAmount(i.amount), 0);
+      const resultsSum = results.reduce((s, i) => s + parseAmount(i.amount), 0);
+
+      lines.push('\n==============================');
+      lines.push(`💑 데이트 통장 지출 계획서 & 결과`);
+      lines.push(`- 총 가용 예산: ${formatCurrency(totalDateBudget)} (이번 달 ${formatCurrency(autoPooled)} + 기존/추가 ${formatCurrency(extraFund)})`);
+      lines.push(`- 지출 계획 합계: ${formatCurrency(plansSum)}`);
+      plans.forEach((p) => lines.push(`  • ${p.label}${p.note ? ` (${p.note})` : ''}: ${formatCurrency(p.amount)}`));
+      lines.push(`- 실제 지출 합계: ${formatCurrency(resultsSum)}`);
+      results.forEach((r) => lines.push(`  • ${r.label}${r.note ? ` (${r.note})` : ''}: ${formatCurrency(r.amount)}`));
+      lines.push(`👉 최종 남는 잔액: ${formatCurrency(totalDateBudget - resultsSum)}`);
+
+      lines.push('\n==============================');
+      lines.push(`📊 두 사람 합산 요약`);
+      lines.push(`- 합산 수입: ${formatCurrency(totalInc)}`);
+      lines.push(`- 합산 고정비: ${formatCurrency(totalFix)}`);
+      lines.push(`- 합산 저축금액: ${formatCurrency(totalSav)}`);
+      lines.push(`- 합산 잔액: ${formatCurrency(totalInc - totalFix - totalSav)}`);
+
+      const textToCopy = lines.join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = textToCopy;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('📋 지출 및 자산 요약이 복사되었습니다! 카톡에 붙여넣어 보세요.');
+      } catch (err) {
+        showToast('복사에 실패했습니다. 다시 시도해 주세요.');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // 전역 스코프에 인라인 이벤트 핸들러 바인딩
+    window.toggleSectionCollapse = toggleSectionCollapse;
+    window.toggleAllDetails = toggleAllDetails;
+    window.toggleAssetMemoBox = toggleAssetMemoBox;
+    window.closeAssetMemoBox = closeAssetMemoBox;
+    window.handleAssetMemoInputLive = handleAssetMemoInputLive;
+    window.updateAssetMemo = updateAssetMemo;
+    window.handleGoalInputLive = handleGoalInputLive;
+    window.updateSavingGoal = updateSavingGoal;
+    window.switchMonth = switchMonth;
+    window.createNextMonth = createNextMonth;
+    window.toggleDeleteMonthConfirm = toggleDeleteMonthConfirm;
+    window.deleteCurrentMonth = deleteCurrentMonth;
+    window.exportBackupJson = exportBackupJson;
+    window.importBackupJson = importBackupJson;
+    window.loadSampleData = loadSampleData;
+    window.copySummaryToClipboard = copySummaryToClipboard;
+    window.toggleResetConfirm = toggleResetConfirm;
+    window.clearAllData = clearAllData;
+    window.updateColumnName = updateColumnName;
+    window.handleAddItem = handleAddItem;
+    window.updateItemLabel = updateItemLabel;
+    window.updateItemAmount = updateItemAmount;
+    window.deleteItem = deleteItem;
+    window.handleAmountInputFormat = handleAmountInputFormat;
+    window.handleAddAssetItem = handleAddAssetItem;
+    window.updateAssetItemField = updateAssetItemField;
+    window.deleteAssetItem = deleteAssetItem;
+    window.updateDateExtraFund = updateDateExtraFund;
+    window.handleAddDateItem = handleAddDateItem;
+    window.updateDateItemField = updateDateItemField;
+    window.deleteDateItem = deleteDateItem;
+
+    // 페이지 로드 완료 후 오프라인 로컬 데이터 로드 및 렌더링 시작
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStateFromLocal();
+    });
+  </script>
+</body>
+</html>
