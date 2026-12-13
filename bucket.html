@@ -1,0 +1,2805 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLUE ASSET — 개인 자산 관리 대시보드</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 인기 한국어 웹폰트 Pretendard 적용 (가독성 및 숫자 정렬 최적화) -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: #f4f7fb;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 숫자 가독성을 위한 고정폭 숫자 스타일 */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 빨간 느낌표 맥박 애니메이션 */
+    @keyframes pulseWarning {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
+      }
+      50% {
+        transform: scale(1.08);
+        box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
+      }
+    }
+    .warning-badge-pulse {
+      animation: pulseWarning 2s infinite;
+    }
+
+    /* 부드러운 테마 전환 효과 */
+    .theme-transition {
+      transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease, color 0.35s ease;
+    }
+
+    /* 입력창 포커스 스타일 */
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- 상단 헤더 & 빠른 섹션 탭 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-blue-100 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-800 to-blue-600 text-white flex items-center justify-center font-black text-lg shadow-sm">
+          ₩
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-blue-950 leading-tight">
+            BLUE ASSET <span class="text-blue-600 font-bold">자산관리</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">한눈에 보는 내 자산 흐름 &amp; 저축 목표</p>
+        </div>
+      </div>
+
+      <!-- 제미나이 전략 토의 버튼 + PC 저장 상태 + 섹션 이동 + 백업 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button
+          type="button"
+          onclick="openGeminiDiscussModal('comprehensive')"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700 hover:from-blue-900 hover:to-indigo-800 active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold shadow-md shadow-blue-700/20 transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+          <span>제미나이 채팅방과 전략 토의</span>
+        </button>
+
+        <div id="save-status-badge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-extrabold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="save-status-text">PC 자동저장됨</span>
+        </div>
+
+        <nav class="flex bg-blue-50/80 p-1 rounded-xl border border-blue-100 text-xs sm:text-sm font-bold">
+          <button type="button" onclick="scrollToSection('section-savings')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-blue-800 hover:bg-white hover:shadow-sm transition cursor-pointer">
+            내가 모을 돈
+          </button>
+          <button type="button" onclick="scrollToSection('section-chart')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-blue-800 hover:bg-white hover:shadow-sm transition cursor-pointer">
+            자산 그래프
+          </button>
+          <button type="button" onclick="scrollToSection('section-breakdown')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-blue-800 hover:bg-white hover:shadow-sm transition cursor-pointer">
+            세부 자산
+          </button>
+        </nav>
+
+        <button type="button" onclick="exportBackupToPC()" title="내 PC에 백업 파일(.json)로 저장" class="px-2.5 py-2 rounded-xl text-xs font-bold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition cursor-pointer">
+          백업 저장
+        </button>
+        <button type="button" onclick="triggerImportBackup()" title="PC에 저장한 백업 파일 불러오기" class="px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition cursor-pointer">
+          불러오기
+        </button>
+        <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="handleBackupFileChange(event)" />
+        <button type="button" onclick="openResetModal()" title="첫 달 상태로 초기화" class="px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 border border-slate-200 transition cursor-pointer">
+          초기화
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-7">
+
+    <!-- =====================================================================
+         SECTION 1: 내가 모을 돈 탭 (목표 저축 vs 실제 저축 + 조건부 빨간 테마)
+         ===================================================================== -->
+    <section id="section-savings" class="scroll-mt-24">
+      <div id="savings-card" class="theme-transition rounded-3xl bg-white border-2 border-blue-200 shadow-lg shadow-blue-900/5 p-5 sm:p-7">
+        
+        <!-- 상단 탭 헤더 & 최근 1년 월 선택기 -->
+        <div class="flex flex-col gap-3.5 pb-5 border-b border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <span id="savings-tab-pill" class="theme-transition px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-blue-700 text-white tracking-wide shadow-sm">
+                내가 모을 돈
+              </span>
+              <h2 id="savings-title" class="theme-transition text-xl sm:text-2xl font-extrabold text-blue-950">
+                월간 저축 목표 현황
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span id="year-range-badge" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                최근 1년 (12개월)
+              </span>
+              <button
+                type="button"
+                onclick="addNextMonth()"
+                class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-extrabold transition flex items-center gap-1 cursor-pointer"
+              >
+                <span>+ 다음 달 추가</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 최근 1년 (12개월) 선택 탭 버튼들 -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="month-selector-bar">
+            <!-- JS에서 최근 12개월 버튼 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 이전 달(데이터 없음) 선택 시 표시되는 안내 화면 -->
+        <div id="empty-month-state" class="hidden py-10 px-4 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl font-extrabold mb-3">
+            —
+          </div>
+          <h3 id="empty-month-title" class="text-lg font-extrabold text-slate-800">
+            2026년 11월은 기록된 데이터가 없습니다
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-md mx-auto leading-relaxed">
+            첫 시작 월인 <strong id="first-month-name-hint" class="text-blue-800">2026년 12월</strong> 이전 달은 비어 있는 상태로 조회됩니다. 이번 달부터 차곡차곡 자산 데이터를 쌓아보세요!
+          </p>
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onclick="selectLatestRecordedMonth()"
+              class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition cursor-pointer"
+            >
+              이번 달 기록으로 돌아가기
+            </button>
+            <button
+              type="button"
+              onclick="enableSelectedEmptyMonth()"
+              class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              이 달에도 데이터 직접 입력하기
+            </button>
+          </div>
+        </div>
+
+        <!-- 데이터 입력 및 현황 본문 (기록된 달 선택 시 표시) -->
+        <div id="active-month-content">
+          <!-- 달성 / 미달성 상태 배너 (수식 결과 표시) -->
+          <div id="savings-status-banner" class="theme-transition mt-5 rounded-2xl px-4 py-3.5 bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span id="savings-status-icon" class="w-7 h-7 rounded-full bg-blue-700 text-white flex items-center justify-center font-extrabold text-sm">
+                ✓
+              </span>
+              <div>
+                <p id="savings-status-headline" class="font-extrabold text-sm sm:text-base text-blue-900">
+                  이번 달부터 자산 기록을 시작합니다!
+                </p>
+                <p id="savings-status-sub" class="text-xs text-blue-700 font-medium mt-0.5">
+                  한달 모을 목표 금액과 실제 저축금액을 입력해주세요.
+                </p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-xs font-bold text-slate-500 block">목표 대비 차액</span>
+              <span id="savings-diff-text" class="tabular-nums text-base sm:text-lg font-extrabold text-blue-800">
+                +0원
+              </span>
+            </div>
+          </div>
+
+          <!-- 3대 핵심 지표 카드 (한달 모을 목표 금액 / 실제 저축금액 / 자산 총액) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 mt-5">
+            
+            <!-- 1. 한달 모을 목표 금액 -->
+            <div id="box-target" class="theme-transition rounded-2xl p-5 bg-slate-50/90 border border-slate-200 focus-within:border-blue-600 focus-within:bg-white">
+              <div class="flex items-center justify-between mb-2">
+                <label for="input-target-savings" class="text-xs sm:text-sm font-bold text-slate-600">
+                  한달 모을 목표 금액
+                </label>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">목표</span>
+              </div>
+              <div class="flex items-baseline gap-1">
+                <input
+                  id="input-target-savings"
+                  type="text"
+                  inputmode="numeric"
+                  class="tabular-nums w-full bg-transparent text-2xl sm:text-3xl font-extrabold text-blue-950 tracking-tight"
+                  placeholder="0"
+                />
+                <span class="text-base font-bold text-slate-500 shrink-0">원</span>
+              </div>
+              <p id="korean-target-savings" class="text-xs font-semibold text-blue-700 mt-1.5 tabular-nums">0원</p>
+            </div>
+
+            <!-- 2. 실제 저축금액 -->
+            <div id="box-actual" class="theme-transition rounded-2xl p-5 bg-blue-50/60 border-2 border-blue-200 focus-within:border-blue-600 focus-within:bg-white">
+              <div class="flex items-center justify-between mb-2">
+                <label for="input-actual-savings" id="label-actual-savings" class="text-xs sm:text-sm font-bold text-blue-900">
+                  실제 저축금액
+                </label>
+                <span id="badge-actual-savings" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-blue-700 text-white">실적</span>
+              </div>
+              <div class="flex items-baseline gap-1">
+                <input
+                  id="input-actual-savings"
+                  type="text"
+                  inputmode="numeric"
+                  class="tabular-nums w-full bg-transparent text-2xl sm:text-3xl font-extrabold text-blue-800 tracking-tight"
+                  placeholder="0"
+                />
+                <span id="unit-actual-savings" class="text-base font-bold text-blue-700 shrink-0">원</span>
+              </div>
+              <p id="korean-actual-savings" class="text-xs font-semibold text-blue-700 mt-1.5 tabular-nums">0원</p>
+            </div>
+
+            <!-- 3. 자산 총액 -->
+            <div id="box-total" class="theme-transition rounded-2xl p-5 bg-gradient-to-br from-blue-900 to-blue-800 text-white shadow-md">
+              <div class="flex items-center justify-between mb-2">
+                <label for="input-total-assets" class="text-xs sm:text-sm font-bold text-blue-100">
+                  해당 월 자산 총액
+                </label>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white/15 text-blue-100">총자산</span>
+              </div>
+              <div class="flex items-baseline gap-1">
+                <input
+                  id="input-total-assets"
+                  type="text"
+                  inputmode="numeric"
+                  class="tabular-nums w-full bg-transparent text-2xl sm:text-3xl font-extrabold text-white tracking-tight placeholder-blue-300"
+                  placeholder="0"
+                />
+                <span class="text-base font-bold text-blue-200 shrink-0">원</span>
+              </div>
+              <p id="korean-total-assets" class="text-xs font-semibold text-blue-200 mt-1.5 tabular-nums">0원</p>
+            </div>
+          </div>
+
+          <!-- 저축 달성률 진행 바 -->
+          <div class="mt-5 pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-2">
+              <span class="text-slate-600">이번 달 목표 달성률</span>
+              <span id="savings-rate-text" class="tabular-nums font-extrabold text-blue-800">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div id="savings-progress-bar" class="theme-transition h-full bg-blue-700 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 2: 자산 추이 선 그래프 (하락·보합 빨간 느낌표 & 호버 메모칸)
+         ===================================================================== -->
+    <section id="section-chart" class="scroll-mt-24">
+      <div class="rounded-3xl bg-white border border-blue-100 shadow-lg shadow-blue-900/5 p-5 sm:p-7">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-50 text-blue-800 border border-blue-200">
+                최근 1년 자산 추이
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-blue-950">
+                월별 자산 총액 변화 그래프
+              </h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1.5 font-medium">
+              이전 기록월 대비 자산이 <span class="text-red-600 font-bold">줄어들거나 보합</span>이면 <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-black align-middle">!</span> 가 표시됩니다. 포인트에 마우스를 올리면 <span class="text-blue-800 font-bold">사유 메모장</span>이 나타납니다.
+            </p>
+          </div>
+
+          <!-- 범례 -->
+          <div class="flex items-center gap-4 text-xs font-bold bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 shrink-0">
+            <div class="flex items-center gap-1.5 text-blue-900">
+              <span class="w-3 h-3 rounded-full bg-blue-700 inline-block"></span>
+              <span>자산 상승</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-red-600">
+              <span class="w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-black inline-flex items-center justify-center">!</span>
+              <span>하락 / 보합 (호버 메모)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 그래프 + 호버 메모장 컨테이너 -->
+        <div id="chart-wrapper" class="relative w-full bg-gradient-to-b from-blue-50/40 to-white rounded-2xl border border-blue-100 p-3 sm:p-5 select-none">
+          
+          <!-- 반응형 SVG 선 그래프 영역 -->
+          <div id="svg-chart-container" class="w-full h-64 sm:h-72 relative">
+            <!-- JS에서 SVG 선 그래프와 포인트 렌더링 -->
+          </div>
+
+          <!-- 평소에는 숨겨져 있다가 마우스를 갖다대면 보이는 메모칸 -->
+          <div
+            id="hover-memo-popover"
+            class="opacity-0 pointer-events-none scale-95 transition-all duration-200 ease-out absolute z-20 w-72 sm:w-80 rounded-2xl bg-white shadow-2xl border-2 border-red-200 p-4"
+            style="top: 16px; left: 16px;"
+          >
+            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span id="memo-badge-icon" class="w-5 h-5 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center">!</span>
+                <span id="memo-month-label" class="text-sm font-extrabold text-slate-900">2026년 12월</span>
+              </div>
+              <span id="memo-diff-pill" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-red-50 text-red-600 tabular-nums">
+                0원
+              </span>
+            </div>
+
+            <label for="memo-textarea" id="memo-prompt-label" class="block text-xs font-bold text-red-700 mb-1.5">
+              자산 감소 / 보합 사유 메모
+            </label>
+            <textarea
+              id="memo-textarea"
+              rows="3"
+              placeholder="자산이 줄어들거나 보합한 이유를 기록하세요 (예: 전세 이사 비용, 주식 조정 등)"
+              class="w-full text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 focus:border-blue-600 focus:bg-white rounded-xl p-2.5 resize-none leading-relaxed"
+            ></textarea>
+            <div class="flex items-center justify-between mt-2">
+              <span class="text-[11px] text-slate-400 font-medium">입력 시 자동 저장됩니다</span>
+              <button
+                type="button"
+                onclick="closeMemoPopover(true)"
+                class="text-xs font-bold text-blue-700 hover:text-blue-900 px-2 py-1 rounded-lg hover:bg-blue-50 transition cursor-pointer"
+              >
+                확인
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 하단 최근 1년(12개월) 요약 스트립 -->
+        <div id="chart-summary-strip" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 mt-4">
+          <!-- JS에서 최근 12개월 미니 요약 카드 렌더링 -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: 세부 자산 구성 탭 (청약 / 개인연금 / 개인투자 / 부동산 + 총 합산)
+         ===================================================================== -->
+    <section id="section-breakdown" class="scroll-mt-24">
+      <div class="rounded-3xl bg-white border border-blue-100 shadow-lg shadow-blue-900/5 p-5 sm:p-7">
+        
+        <!-- 헤더 & 총 합산 자산 배너 -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-blue-800 text-white shadow-sm">
+                세부 자산 내역
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-blue-950">
+                항목별 자산 포트폴리오
+              </h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1.5 font-medium">
+              4가지 핵심 자산군을 입력하면 총 합산 자산이 자동 계산되며, 현재 선택된 월의 자산 총액에도 반영할 수 있습니다.
+            </p>
+          </div>
+
+          <!-- 총 합산 자산 강조 박스 -->
+          <div class="rounded-2xl bg-blue-50 border-2 border-blue-200 px-5 py-3.5 flex flex-col sm:items-end shrink-0">
+            <span class="text-xs font-extrabold text-blue-800 uppercase tracking-wider">세부 자산 총 합산액</span>
+            <div id="breakdown-grand-total" class="tabular-nums text-2xl sm:text-3xl font-black text-blue-950 mt-0.5">
+              0원
+            </div>
+            <span id="breakdown-grand-korean" class="text-xs font-bold text-blue-700 mt-0.5 tabular-nums">
+              0원
+            </span>
+          </div>
+        </div>
+
+        <!-- 비중 시각화 가로 막대 바 -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+            <span>자산군별 포트폴리오 비중</span>
+            <span id="breakdown-sync-status" class="text-blue-700 font-semibold">입력 즉시 자동 합산</span>
+          </div>
+          <div id="breakdown-stacked-bar" class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden flex gap-0.5">
+            <!-- JS에서 4개 항목 비율 막대 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 4대 세부 자산 입력 그리드: 청약 / 개인연금 / 개인투자 / 부동산 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mt-6">
+          
+          <!-- 1. 청약 -->
+          <div class="rounded-2xl p-5 bg-slate-50/70 border border-slate-200 hover:border-blue-300 focus-within:border-blue-600 focus-within:bg-white transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3.5 h-3.5 rounded-full bg-sky-500"></span>
+                <label for="asset-subscription" class="text-base font-extrabold text-slate-900">청약</label>
+                <span class="text-xs font-semibold text-slate-400">주택청약종합저축</span>
+              </div>
+              <span id="pct-subscription" class="tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800">0%</span>
+            </div>
+            <div class="flex items-baseline gap-1.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 focus-within:border-blue-600">
+              <input
+                id="asset-subscription"
+                data-category="subscription"
+                type="text"
+                inputmode="numeric"
+                class="asset-detail-input tabular-nums w-full text-xl sm:text-2xl font-extrabold text-blue-950 bg-transparent"
+                placeholder="0"
+              />
+              <span class="text-sm font-bold text-slate-500 shrink-0">원</span>
+            </div>
+            <div class="flex items-center justify-between mt-2.5">
+              <span id="korean-subscription" class="text-xs font-bold text-blue-700 tabular-nums">0원</span>
+              <div class="flex gap-1">
+                <button type="button" onclick="adjustCategory('subscription', 100000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+10만</button>
+                <button type="button" onclick="adjustCategory('subscription', 1000000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+100만</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 개인연금 -->
+          <div class="rounded-2xl p-5 bg-slate-50/70 border border-slate-200 hover:border-blue-300 focus-within:border-blue-600 focus-within:bg-white transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3.5 h-3.5 rounded-full bg-indigo-500"></span>
+                <label for="asset-pension" class="text-base font-extrabold text-slate-900">개인연금</label>
+                <span class="text-xs font-semibold text-slate-400">연금저축 · IRP</span>
+              </div>
+              <span id="pct-pension" class="tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800">0%</span>
+            </div>
+            <div class="flex items-baseline gap-1.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 focus-within:border-blue-600">
+              <input
+                id="asset-pension"
+                data-category="pension"
+                type="text"
+                inputmode="numeric"
+                class="asset-detail-input tabular-nums w-full text-xl sm:text-2xl font-extrabold text-blue-950 bg-transparent"
+                placeholder="0"
+              />
+              <span class="text-sm font-bold text-slate-500 shrink-0">원</span>
+            </div>
+            <div class="flex items-center justify-between mt-2.5">
+              <span id="korean-pension" class="text-xs font-bold text-blue-700 tabular-nums">0원</span>
+              <div class="flex gap-1">
+                <button type="button" onclick="adjustCategory('pension', 500000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+50만</button>
+                <button type="button" onclick="adjustCategory('pension', 1000000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+100만</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 개인투자 -->
+          <div class="rounded-2xl p-5 bg-slate-50/70 border border-slate-200 hover:border-blue-300 focus-within:border-blue-600 focus-within:bg-white transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3.5 h-3.5 rounded-full bg-blue-600"></span>
+                <label for="asset-investment" class="text-base font-extrabold text-slate-900">개인투자</label>
+                <span class="text-xs font-semibold text-slate-400">주식 · ETF · 채권</span>
+              </div>
+              <span id="pct-investment" class="tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">0%</span>
+            </div>
+            <div class="flex items-baseline gap-1.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 focus-within:border-blue-600">
+              <input
+                id="asset-investment"
+                data-category="investment"
+                type="text"
+                inputmode="numeric"
+                class="asset-detail-input tabular-nums w-full text-xl sm:text-2xl font-extrabold text-blue-950 bg-transparent"
+                placeholder="0"
+              />
+              <span class="text-sm font-bold text-slate-500 shrink-0">원</span>
+            </div>
+            <div class="flex items-center justify-between mt-2.5">
+              <span id="korean-investment" class="text-xs font-bold text-blue-700 tabular-nums">0원</span>
+              <div class="flex gap-1">
+                <button type="button" onclick="adjustCategory('investment', 1000000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+100만</button>
+                <button type="button" onclick="adjustCategory('investment', 5000000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+500만</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 부동산 -->
+          <div class="rounded-2xl p-5 bg-slate-50/70 border border-slate-200 hover:border-blue-300 focus-within:border-blue-600 focus-within:bg-white transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3.5 h-3.5 rounded-full bg-blue-900"></span>
+                <label for="asset-realestate" class="text-base font-extrabold text-slate-900">부동산</label>
+                <span class="text-xs font-semibold text-slate-400">자가 · 전세보증금</span>
+              </div>
+              <span id="pct-realestate" class="tabular-nums text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-200 text-blue-950">0%</span>
+            </div>
+            <div class="flex items-baseline gap-1.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 focus-within:border-blue-600">
+              <input
+                id="asset-realestate"
+                data-category="realestate"
+                type="text"
+                inputmode="numeric"
+                class="asset-detail-input tabular-nums w-full text-xl sm:text-2xl font-extrabold text-blue-950 bg-transparent"
+                placeholder="0"
+              />
+              <span class="text-sm font-bold text-slate-500 shrink-0">원</span>
+            </div>
+            <div class="flex items-center justify-between mt-2.5">
+              <span id="korean-realestate" class="text-xs font-bold text-blue-700 tabular-nums">0원</span>
+              <div class="flex gap-1">
+                <button type="button" onclick="adjustCategory('realestate', 5000000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+500만</button>
+                <button type="button" onclick="adjustCategory('realestate', 10000000)" class="text-[11px] font-bold px-2 py-1 rounded-md bg-blue-50 text-blue-700 hover:bg-blue-100 transition cursor-pointer">+1,000만</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 세부 자산 합산액을 현재 선택 월의 '자산 총액'에 즉시 반영하는 액션 바 -->
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600 font-medium">
+            <input id="auto-sync-checkbox" type="checkbox" checked class="w-4 h-4 rounded accent-blue-700 cursor-pointer" />
+            <label for="auto-sync-checkbox" class="cursor-pointer select-none">
+              세부 자산 수정 시 현재 선택된 월(<strong id="sync-target-month-label" class="text-blue-900">2026년 12월</strong>)의 자산 총액 및 그래프에 자동 반영
+            </label>
+          </div>
+          <button
+            type="button"
+            onclick="applyBreakdownToCurrentMonth(true)"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold shadow-sm transition cursor-pointer"
+          >
+            합산 금액을 현재 월 자산 총액에 적용
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4: 개별 자산 포트폴리오 세부항목 (숨김/펼치기 + 안전·위험자산 그래프)
+         ===================================================================== -->
+    <section id="section-portfolio-details" class="scroll-mt-24">
+      <div class="rounded-3xl bg-white border border-blue-100 shadow-lg shadow-blue-900/5 p-5 sm:p-7">
+
+        <!-- 상단 헤더 & 숨김 처리 토글 버튼 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-blue-50 text-blue-800 border border-blue-200">
+                개별 자산 상세
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-blue-950">
+                개별 자산 포트폴리오 세부항목
+              </h2>
+              <span id="details-hidden-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+                현재 숨김 처리됨
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1.5 font-medium">
+              청약 · 개인연금 · 개인투자 · 부동산의 세부 계좌 및 종목별 금액과 안전·위험자산 비중을 관리합니다.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="details-count-pill" class="text-xs font-extrabold px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 tabular-nums">
+              총 0건 · 0원
+            </span>
+            <button
+              type="button"
+              id="btn-toggle-details"
+              onclick="togglePortfolioDetailsVisibility()"
+              class="px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <svg id="icon-toggle-details" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+              <span id="label-toggle-details">세부항목 숨기기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 접기/펼치기 본문 영역 -->
+        <div id="portfolio-details-body" class="mt-5 pt-5 border-t border-slate-100 space-y-5">
+
+          <!-- 새 세부항목 추가 입력 폼 -->
+          <form onsubmit="addPortfolioDetailItem(event)" class="rounded-2xl bg-blue-50/60 border border-blue-200 p-4">
+            <div class="text-xs font-extrabold text-blue-900 mb-2.5 flex items-center justify-between flex-wrap gap-2">
+              <span>+ 새 개별 자산 세부항목 등록</span>
+              <label class="inline-flex items-center gap-1.5 text-slate-600 font-semibold cursor-pointer select-none">
+                <input
+                  id="auto-sync-details-checkbox"
+                  type="checkbox"
+                  checked
+                  onchange="toggleAutoSyncDetails(this.checked)"
+                  class="w-3.5 h-3.5 rounded accent-blue-700 cursor-pointer"
+                />
+                <span>등록된 자산군 합계를 위 포트폴리오 금액에 자동 반영</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-2">
+                <label for="new-detail-category" class="sr-only">자산 분류</label>
+                <select
+                  id="new-detail-category"
+                  onchange="handleNewDetailCategoryChange(this.value)"
+                  class="w-full h-11 px-2.5 rounded-xl bg-white border border-blue-200 focus:border-blue-600 text-xs sm:text-sm font-extrabold text-blue-950"
+                >
+                  <option value="subscription">청약</option>
+                  <option value="pension">개인연금</option>
+                  <option value="investment" selected>개인투자</option>
+                  <option value="realestate">부동산</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="new-detail-risk" class="sr-only">안전자산 / 위험자산 구분</label>
+                <select
+                  id="new-detail-risk"
+                  class="w-full h-11 px-2.5 rounded-xl bg-white border border-red-200 focus:border-red-600 text-xs sm:text-sm font-extrabold text-red-600"
+                >
+                  <option value="safe">안전자산</option>
+                  <option value="risk" selected>위험자산</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-3">
+                <label for="new-detail-name" class="sr-only">세부 항목명</label>
+                <input
+                  id="new-detail-name"
+                  type="text"
+                  placeholder="항목명 (예: S&P500 ETF)"
+                  class="w-full h-11 px-3.5 rounded-xl bg-white border border-blue-200 focus:border-blue-600 text-xs sm:text-sm font-bold text-slate-900"
+                  required
+                />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="new-detail-amount" class="sr-only">평가 금액</label>
+                <div class="flex items-center h-11 px-3 rounded-xl bg-white border border-blue-200 focus-within:border-blue-600">
+                  <input
+                    id="new-detail-amount"
+                    type="text"
+                    inputmode="numeric"
+                    placeholder="금액"
+                    class="tabular-nums w-full bg-transparent text-xs sm:text-sm font-extrabold text-blue-950"
+                    required
+                  />
+                  <span class="text-xs font-bold text-slate-400 shrink-0 ml-1">원</span>
+                </div>
+              </div>
+
+              <div class="sm:col-span-3 flex gap-2">
+                <input
+                  id="new-detail-note"
+                  type="text"
+                  placeholder="메모 (선택)"
+                  class="w-full h-11 px-3 rounded-xl bg-white border border-blue-200 focus:border-blue-600 text-xs font-medium text-slate-700"
+                />
+                <button
+                  type="submit"
+                  class="h-11 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold shadow-sm transition shrink-0 cursor-pointer"
+                >
+                  추가
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- 자산군별 필터 탭 -->
+          <div id="detail-filter-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <!-- JS에서 필터 탭 렌더링 -->
+          </div>
+
+          <!-- 개별 자산 세부항목 전체 목록 -->
+          <div id="portfolio-details-list" class="space-y-2.5">
+            <!-- JS에서 세부항목 카드/행 렌더링 -->
+          </div>
+
+          <!-- 안전자산 vs 위험자산 비율 그래프 -->
+          <div id="risk-allocation-chart-box" class="rounded-2xl bg-gradient-to-br from-slate-50 via-blue-50/40 to-red-50/30 border border-slate-200 p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-900 text-white">
+                    자산 성향 분석
+                  </span>
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
+                    안전자산 · 위험자산 비율 그래프
+                  </h3>
+                </div>
+                <p class="text-xs text-slate-500 mt-1 font-medium">
+                  등록된 세부항목의 성향별 합계와 포트폴리오 비중을 실시간으로 비교합니다.
+                </p>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-extrabold shrink-0">
+                <span class="flex items-center gap-1.5 text-blue-800">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-700"></span>
+                  안전자산
+                </span>
+                <span class="flex items-center gap-1.5 text-red-600">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                  위험자산
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center mt-5">
+              <!-- 좌측: SVG 원형 도넛 비율 그래프 -->
+              <div class="md:col-span-4 flex flex-col items-center justify-center">
+                <div class="relative w-44 h-44 flex items-center justify-center">
+                  <svg id="risk-donut-svg" viewBox="0 0 160 160" class="w-full h-full -rotate-90">
+                    <!-- 배경 트랙 -->
+                    <circle cx="80" cy="80" r="58" fill="none" stroke="#e2e8f0" stroke-width="20"></circle>
+                    <!-- 안전자산 (파란색) -->
+                    <circle
+                      id="risk-donut-safe-arc"
+                      cx="80"
+                      cy="80"
+                      r="58"
+                      fill="none"
+                      stroke="#1d4ed8"
+                      stroke-width="20"
+                      stroke-dasharray="0 364.42"
+                      stroke-linecap="butt"
+                      class="transition-all duration-500"
+                    ></circle>
+                    <!-- 위험자산 (빨간색) -->
+                    <circle
+                      id="risk-donut-risk-arc"
+                      cx="80"
+                      cy="80"
+                      r="58"
+                      fill="none"
+                      stroke="#dc2626"
+                      stroke-width="20"
+                      stroke-dasharray="0 364.42"
+                      stroke-dashoffset="0"
+                      stroke-linecap="butt"
+                      class="transition-all duration-500"
+                    ></circle>
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-3">
+                    <span class="text-[11px] font-bold text-slate-400">안전자산 비중</span>
+                    <span id="risk-donut-center-pct" class="tabular-nums text-2xl font-black text-blue-950 leading-tight mt-0.5">
+                      0%
+                    </span>
+                    <span id="risk-donut-center-sub" class="text-[10px] font-extrabold text-red-600 mt-0.5 tabular-nums">
+                      위험 0%
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 우측: 가로 비율 막대 + 안전자산/위험자산 상세 카드 -->
+              <div class="md:col-span-8 space-y-4">
+                <!-- 가로 스택 비율 바 -->
+                <div>
+                  <div class="flex items-center justify-between text-xs font-extrabold mb-1.5 tabular-nums">
+                    <span id="risk-bar-safe-label" class="text-blue-800">안전자산 0%</span>
+                    <span id="risk-bar-risk-label" class="text-red-600">위험자산 0%</span>
+                  </div>
+                  <div class="w-full h-4 rounded-full bg-slate-200 overflow-hidden flex shadow-inner">
+                    <div
+                      id="risk-bar-safe-fill"
+                      class="h-full bg-gradient-to-r from-blue-800 to-blue-600 transition-all duration-500"
+                      style="width: 0%"
+                    ></div>
+                    <div
+                      id="risk-bar-risk-fill"
+                      class="h-full bg-gradient-to-r from-red-500 to-red-600 transition-all duration-500"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                </div>
+
+                <!-- 안전자산 vs 위험자산 비교 수치 박스 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <!-- 안전자산 카드 -->
+                  <div class="rounded-2xl bg-white border-2 border-blue-200 p-4 shadow-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-800">
+                        안전자산
+                      </span>
+                      <span id="risk-safe-pct-badge" class="tabular-nums text-sm font-black text-blue-800">
+                        0%
+                      </span>
+                    </div>
+                    <div id="risk-safe-amount" class="tabular-nums text-lg sm:text-xl font-black text-blue-950 mt-2">
+                      0원
+                    </div>
+                    <div class="flex items-center justify-between mt-1 text-[11px] font-semibold text-slate-500 tabular-nums">
+                      <span id="risk-safe-korean">0원</span>
+                      <span id="risk-safe-count">0개 항목</span>
+                    </div>
+                  </div>
+
+                  <!-- 위험자산 카드 -->
+                  <div class="rounded-2xl bg-white border-2 border-red-200 p-4 shadow-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-red-100 text-red-700">
+                        위험자산
+                      </span>
+                      <span id="risk-risk-pct-badge" class="tabular-nums text-sm font-black text-red-600">
+                        0%
+                      </span>
+                    </div>
+                    <div id="risk-risk-amount" class="tabular-nums text-lg sm:text-xl font-black text-red-700 mt-2">
+                      0원
+                    </div>
+                    <div class="flex items-center justify-between mt-1 text-[11px] font-semibold text-slate-500 tabular-nums">
+                      <span id="risk-risk-korean">0원</span>
+                      <span id="risk-risk-count">0개 항목</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 내 PC 로컬 저장 안내 푸터 -->
+    <footer class="rounded-2xl bg-white/80 border border-blue-100 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2 font-semibold text-slate-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+        <span>모든 입력 내역은 현재 컴퓨터의 브라우저 저장소(LocalStorage + IndexedDB)에 즉시 자동 저장되어 PC를 껐다 켜도 유지됩니다.</span>
+      </div>
+      <span class="text-[11px] text-slate-400 font-medium shrink-0">동일 브라우저 접속 시 자동 복원</span>
+    </footer>
+
+  </main>
+
+  <!-- 초기화 안전 확인 모달 (confirm() 대체용) -->
+  <div id="reset-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-sm w-full p-6">
+      <div class="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center font-black text-xl mb-3">
+        !
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">저장된 자산 기록을 초기화할까요?</h3>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
+        현재 컴퓨터에 저장된 모든 월별 저축 금액, 그래프 메모, 세부 자산 내역이 첫 달 초기 상태로 되돌아갑니다. 필요하면 먼저 <strong class="text-blue-800">백업 저장</strong>을 눌러 파일을 보관하세요.
+      </p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+          취소
+        </button>
+        <button type="button" onclick="confirmResetData()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition cursor-pointer">
+          전체 초기화
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 제미나이 채팅방 전략 토의 연동 모달 -->
+  <div id="gemini-discuss-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border-2 border-blue-200 shadow-2xl max-w-2xl w-full p-5 sm:p-7 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-800 to-indigo-700 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-lg sm:text-xl font-extrabold text-blue-950">제미나이 채팅방 전략 토의</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
+                ✓ 클립보드 자동 복사 완료
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5 font-medium">
+              왼쪽 제미나이 채팅창에 <strong class="text-blue-800">붙여넣기(Ctrl+V / Cmd+V)</strong> 하시면 현재 자산 데이터 기반으로 바로 토의할 수 있습니다.
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeGeminiDiscussModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="닫기">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 토의 주제 선택 칩 -->
+      <div class="mt-4">
+        <span class="block text-xs font-extrabold text-slate-600 mb-2">토의 집중 테마 선택 (클릭 시 자동 반영 &amp; 복사)</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="topic-btn-comprehensive" onclick="openGeminiDiscussModal('comprehensive')" class="topic-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-blue-700 text-white border border-blue-700 transition cursor-pointer">
+            종합 자산 배분 &amp; 미래 전략
+          </button>
+          <button type="button" id="topic-btn-savings" onclick="openGeminiDiscussModal('savings')" class="topic-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer">
+            월간 저축 목표 달성 로드맵
+          </button>
+          <button type="button" id="topic-btn-risk" onclick="openGeminiDiscussModal('risk')" class="topic-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer">
+            하락·보합 구간 리스크 점검
+          </button>
+        </div>
+      </div>
+
+      <!-- 자동 생성된 자산 상황 브리핑 텍스트 -->
+      <div class="mt-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="gemini-briefing-textarea" class="text-xs font-extrabold text-blue-950">
+            채팅방 전달용 현재 자산 브리핑 (필요 시 직접 수정 가능)
+          </label>
+          <span class="text-[11px] font-semibold text-slate-400">자동 요약 생성됨</span>
+        </div>
+        <textarea
+          id="gemini-briefing-textarea"
+          rows="9"
+          class="w-full rounded-2xl bg-slate-50 border border-slate-200 focus:border-blue-600 focus:bg-white p-3.5 text-xs sm:text-sm font-medium text-slate-800 leading-relaxed resize-y"
+        ></textarea>
+      </div>
+
+      <!-- 앱 내 빠른 1차 AI 코멘트 미리보기 영역 -->
+      <div id="quick-ai-preview-box" class="hidden mt-4 rounded-2xl bg-blue-50/80 border border-blue-200 p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-extrabold text-blue-900 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+            제미나이 1차 핵심 전략 브리핑
+          </span>
+          <span class="text-[11px] text-blue-700 font-semibold">상세 토의는 왼쪽 채팅창 추천</span>
+        </div>
+        <div id="quick-ai-preview-content" class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line font-medium"></div>
+      </div>
+
+      <!-- 하단 액션 버튼 -->
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <button
+          type="button"
+          id="btn-quick-ai-preview"
+          onclick="runQuickGeminiPreview()"
+          class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+        >
+          앱 안에서 1차 핵심 진단 먼저 보기
+        </button>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button
+            type="button"
+            onclick="copyBriefingToClipboard(false)"
+            class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition cursor-pointer"
+          >
+            브리핑 다시 복사하기
+          </button>
+          <button
+            type="button"
+            onclick="closeGeminiDiscussModal()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 (alert() 대체용 깔끔한 메시지 박스) -->
+  <div id="toast-notification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300 translate-y-2">
+    <div id="toast-inner" class="px-5 py-3 rounded-2xl bg-blue-950 text-white text-xs sm:text-sm font-bold shadow-xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+      <span id="toast-message">저장되었습니다.</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 개인 자산 관리 애플리케이션 상태 및 로직 (전체 검증 완료)
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'blue_asset_planner_v2';
+    const IDB_NAME = 'BlueAssetLocalDB';
+    const IDB_STORE = 'asset_records';
+    const IDB_KEY = 'primary_state';
+
+    let activeMemoMonthId = null;
+    let memoCloseTimer = null;
+    let toastTimer = null;
+    let isAppInitialized = false;
+
+    const DETAIL_CATEGORY_META = {
+      subscription: {
+        label: '청약',
+        dotClass: 'bg-sky-500',
+        badgeClass: 'bg-sky-100 text-sky-800 border-sky-200'
+      },
+      pension: {
+        label: '개인연금',
+        dotClass: 'bg-indigo-500',
+        badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200'
+      },
+      investment: {
+        label: '개인투자',
+        dotClass: 'bg-blue-600',
+        badgeClass: 'bg-blue-100 text-blue-800 border-blue-200'
+      },
+      realestate: {
+        label: '부동산',
+        dotClass: 'bg-blue-900',
+        badgeClass: 'bg-slate-200 text-blue-950 border-slate-300'
+      }
+    };
+
+    /**
+     * 최근 1년(12개월) 타임라인 생성 (2026년 1월 ~ 2026년 12월)
+     * 이번 달(2026년 12월)을 첫 시작 월로 설정하고 이전 11개월은 비어 있는 상태로 초기화
+     */
+    function createInitialState() {
+      const baseYear = 2026;
+      const baseMonth = 12;
+      const months = [];
+
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(baseYear, baseMonth - 12 + i, 1);
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const isCurrentFirstMonth = (i === 11);
+
+        months.push({
+          id: `${y}-${String(m).padStart(2, '0')}`,
+          year: y,
+          monthNum: m,
+          label: `${m}월`,
+          shortLabel: m === 1 ? `${String(y).slice(2)}.${m}월` : `${m}월`,
+          fullLabel: `${y}년 ${m}월`,
+          hasData: isCurrentFirstMonth,
+          isFirstMonth: isCurrentFirstMonth,
+          targetSavings: 0,
+          actualSavings: 0,
+          totalAssets: 0,
+          memo: ''
+        });
+      }
+
+      return {
+        selectedMonthIndex: 11,
+        lastSavedAt: null,
+        months,
+        breakdown: {
+          subscription: 0,
+          pension: 0,
+          investment: 0,
+          realestate: 0
+        },
+        detailsHidden: false,
+        autoSyncDetails: true,
+        detailFilter: 'all',
+        detailItems: []
+      };
+    }
+
+    let appState = createInitialState();
+
+    /**
+     * =========================================================================
+     * 숫자 및 문자열 유틸리티
+     * =========================================================================
+     */
+    function parseNumericInput(val) {
+      if (typeof val === 'number') return isNaN(val) ? 0 : Math.max(0, Math.round(val));
+      const cleaned = String(val || '').replace(/[^0-9]/g, '');
+      return cleaned ? parseInt(cleaned, 10) : 0;
+    }
+
+    function formatNumberWithCommas(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('ko-KR');
+    }
+
+    function formatKoreanCurrency(num) {
+      const n = Math.round(Number(num) || 0);
+      if (n === 0) return '0원';
+      const eok = Math.floor(n / 100000000);
+      const man = Math.floor((n % 100000000) / 10000);
+      const rest = n % 10000;
+      const parts = [];
+      if (eok > 0) parts.push(`${eok.toLocaleString('ko-KR')}억`);
+      if (man > 0) parts.push(`${man.toLocaleString('ko-KR')}만`);
+      if (rest > 0 && eok === 0) parts.push(`${rest.toLocaleString('ko-KR')}`);
+      return `${parts.join(' ')}원`;
+    }
+
+    function formatShortChartAxis(num) {
+      const n = Number(num) || 0;
+      if (n === 0) return '0';
+      if (n >= 100000000) {
+        const val = (n / 100000000).toFixed(1).replace(/\.0$/, '');
+        return `${val}억`;
+      }
+      if (n >= 10000) {
+        return `${Math.round(n / 10000).toLocaleString('ko-KR')}만`;
+      }
+      return n.toLocaleString('ko-KR');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * =========================================================================
+     * 데이터 정규화 및 PC 로컬 영구 저장 (LocalStorage + IndexedDB 이중화)
+     * =========================================================================
+     */
+    function sanitizeLoadedState(parsed) {
+      const fallback = createInitialState();
+      if (!parsed || typeof parsed !== 'object') return fallback;
+
+      const validMonths = Array.isArray(parsed.months) && parsed.months.length > 0
+        ? parsed.months.map((m, idx) => {
+            const year = Number(m.year) || 2026;
+            const monthNum = Number(m.monthNum) || ((idx % 12) + 1);
+            return {
+              id: m.id || `${year}-${String(monthNum).padStart(2, '0')}`,
+              year,
+              monthNum,
+              label: m.label || `${monthNum}월`,
+              shortLabel: m.shortLabel || (monthNum === 1 ? `${String(year).slice(2)}.${monthNum}월` : `${monthNum}월`),
+              fullLabel: m.fullLabel || `${year}년 ${monthNum}월`,
+              hasData: Boolean(m.hasData),
+              isFirstMonth: Boolean(m.isFirstMonth),
+              targetSavings: Number(m.targetSavings) || 0,
+              actualSavings: Number(m.actualSavings) || 0,
+              totalAssets: Number(m.totalAssets) || 0,
+              memo: typeof m.memo === 'string' ? m.memo : ''
+            };
+          })
+        : fallback.months;
+
+      let selIdx = Number(parsed.selectedMonthIndex);
+      if (isNaN(selIdx) || selIdx < 0 || selIdx >= validMonths.length) {
+        selIdx = validMonths.length - 1;
+      }
+
+      return {
+        selectedMonthIndex: selIdx,
+        lastSavedAt: parsed.lastSavedAt || null,
+        months: validMonths,
+        breakdown: {
+          subscription: Number(parsed.breakdown?.subscription) || 0,
+          pension: Number(parsed.breakdown?.pension) || 0,
+          investment: Number(parsed.breakdown?.investment) || 0,
+          realestate: Number(parsed.breakdown?.realestate) || 0
+        },
+        detailsHidden: Boolean(parsed.detailsHidden),
+        autoSyncDetails: parsed.autoSyncDetails !== undefined ? Boolean(parsed.autoSyncDetails) : true,
+        detailFilter: ['all', 'subscription', 'pension', 'investment', 'realestate'].includes(parsed.detailFilter)
+          ? parsed.detailFilter
+          : 'all',
+        detailItems: Array.isArray(parsed.detailItems)
+          ? parsed.detailItems.map((item, idx) => {
+              const cat = ['subscription', 'pension', 'investment', 'realestate'].includes(item.category)
+                ? item.category
+                : 'investment';
+              const rType = item.riskType === 'safe' || item.riskType === 'risk'
+                ? item.riskType
+                : (cat === 'subscription' ? 'safe' : 'risk');
+              return {
+                id: item.id || `detail_${Date.now()}_${idx}`,
+                category: cat,
+                riskType: rType,
+                name: String(item.name || '미지정 항목'),
+                amount: Number(item.amount) || 0,
+                note: typeof item.note === 'string' ? item.note : ''
+              };
+            })
+          : []
+      };
+    }
+
+    function openLocalIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB not supported'));
+          return;
+        }
+        const request = window.indexedDB.open(IDB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function saveToIndexedDB(stateObj) {
+      try {
+        const db = await openLocalIndexedDB();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(stateObj)), IDB_KEY);
+      } catch (err) {
+        // LocalStorage fallback active
+      }
+    }
+
+    async function loadFromIndexedDB() {
+      try {
+        const db = await openLocalIndexedDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function updateSaveStatusIndicator(timestampIso) {
+      const textEl = document.getElementById('save-status-text');
+      if (!textEl) return;
+      if (!timestampIso) {
+        textEl.textContent = 'PC 자동저장 준비됨';
+        return;
+      }
+      try {
+        const d = new Date(timestampIso);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        textEl.textContent = `PC 자동저장됨 (${hh}:${mm}:${ss})`;
+      } catch (e) {
+        textEl.textContent = 'PC 자동저장됨';
+      }
+    }
+
+    function saveState() {
+      const nowIso = new Date().toISOString();
+      appState.lastSavedAt = nowIso;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('LocalStorage 저장 오류:', e);
+      }
+      saveToIndexedDB(appState);
+      updateSaveStatusIndicator(nowIso);
+    }
+
+    async function loadState() {
+      let loaded = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          loaded = JSON.parse(raw);
+        }
+      } catch (e) {
+        console.warn('LocalStorage 로드 실패:', e);
+      }
+
+      if (!loaded) {
+        loaded = await loadFromIndexedDB();
+      }
+
+      if (loaded) {
+        appState = sanitizeLoadedState(loaded);
+      } else {
+        appState = createInitialState();
+      }
+      updateSaveStatusIndicator(appState.lastSavedAt);
+    }
+
+    /**
+     * =========================================================================
+     * PC 백업 파일 내보내기 / 불러오기 / 초기화
+     * =========================================================================
+     */
+    function exportBackupToPC() {
+      try {
+        const dataStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const today = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `BLUE_ASSET_자산백업_${today}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('내 PC에 자산 백업 파일(.json)이 저장되었습니다.');
+      } catch (err) {
+        showToast('백업 파일 저장 중 오류가 발생했습니다.');
+      }
+    }
+
+    function triggerImportBackup() {
+      const input = document.getElementById('backup-file-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function handleBackupFileChange(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          appState = sanitizeLoadedState(parsed);
+          saveState();
+          renderAll();
+          showToast('PC 백업 파일에서 자산 기록을 복원했습니다.');
+        } catch (err) {
+          showToast('올바른 자산 백업(.json) 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('reset-confirm-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-confirm-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function confirmResetData() {
+      appState = createInitialState();
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('모든 자산 기록이 첫 달 초기 상태로 초기화되었습니다.');
+    }
+
+    /**
+     * =========================================================================
+     * 네비게이션 및 토스트 알림
+     * =========================================================================
+     */
+    function scrollToSection(sectionId) {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function showToast(message) {
+      const toastEl = document.getElementById('toast-notification');
+      const msgEl = document.getElementById('toast-message');
+      if (!toastEl || !msgEl) return;
+      msgEl.textContent = message;
+      toastEl.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    /**
+     * =========================================================================
+     * SECTION 1: 월 선택, 다음 달 추가, 내가 모을 돈(목표 미달 빨간 테마)
+     * =========================================================================
+     */
+    function getVisibleMonthsWindow() {
+      const total = appState.months.length;
+      const start = Math.max(0, total - 12);
+      return appState.months.slice(start).map((m, localIdx) => ({
+        month: m,
+        globalIndex: start + localIdx
+      }));
+    }
+
+    function selectMonth(globalIndex) {
+      if (globalIndex < 0 || globalIndex >= appState.months.length) return;
+      appState.selectedMonthIndex = globalIndex;
+      closeMemoPopover(true);
+      saveState();
+      renderAll();
+    }
+
+    function selectLatestRecordedMonth() {
+      for (let i = appState.months.length - 1; i >= 0; i--) {
+        if (appState.months[i].hasData) {
+          selectMonth(i);
+          return;
+        }
+      }
+      selectMonth(appState.months.length - 1);
+    }
+
+    function enableSelectedEmptyMonth() {
+      const m = appState.months[appState.selectedMonthIndex];
+      if (!m) return;
+      m.hasData = true;
+      saveState();
+      renderAll();
+      showToast(`${m.fullLabel} 자산 입력이 활성화되었습니다.`);
+    }
+
+    function addNextMonth() {
+      const last = appState.months[appState.months.length - 1];
+      let nextYear = last ? last.year : 2026;
+      let nextMonthNum = last ? last.monthNum + 1 : 12;
+      if (nextMonthNum > 12) {
+        nextMonthNum = 1;
+        nextYear += 1;
+      }
+
+      const prevAssets = last && last.hasData ? Number(last.totalAssets) || 0 : 0;
+      const prevTarget = last && last.hasData ? Number(last.targetSavings) || 0 : 0;
+
+      const newMonth = {
+        id: `${nextYear}-${String(nextMonthNum).padStart(2, '0')}`,
+        year: nextYear,
+        monthNum: nextMonthNum,
+        label: `${nextMonthNum}월`,
+        shortLabel: nextMonthNum === 1 ? `${String(nextYear).slice(2)}.${nextMonthNum}월` : `${nextMonthNum}월`,
+        fullLabel: `${nextYear}년 ${nextMonthNum}월`,
+        hasData: true,
+        isFirstMonth: false,
+        targetSavings: prevTarget,
+        actualSavings: 0,
+        totalAssets: prevAssets,
+        memo: ''
+      };
+
+      appState.months.push(newMonth);
+      appState.selectedMonthIndex = appState.months.length - 1;
+      saveState();
+      renderAll();
+      showToast(`${newMonth.fullLabel}이 추가되었습니다.`);
+    }
+
+    function renderMonthSelector() {
+      const bar = document.getElementById('month-selector-bar');
+      const rangeBadge = document.getElementById('year-range-badge');
+      if (!bar) return;
+
+      const windowList = getVisibleMonthsWindow();
+      if (rangeBadge && windowList.length > 0) {
+        const first = windowList[0].month;
+        const last = windowList[windowList.length - 1].month;
+        rangeBadge.textContent = `${first.year}.${String(first.monthNum).padStart(2, '0')} ~ ${last.year}.${String(last.monthNum).padStart(2, '0')} (최근 1년)`;
+      }
+
+      bar.innerHTML = windowList.map(({ month, globalIndex }) => {
+        const isSelected = globalIndex === appState.selectedMonthIndex;
+        const isDeficit = month.hasData && month.targetSavings > 0 && month.actualSavings < month.targetSavings;
+
+        let btnClass = '';
+        if (!month.hasData) {
+          btnClass = isSelected
+            ? 'bg-slate-700 text-white border-slate-700 shadow-xs'
+            : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100';
+        } else if (isSelected) {
+          btnClass = isDeficit
+            ? 'bg-red-600 text-white border-red-600 shadow-sm'
+            : 'bg-blue-700 text-white border-blue-700 shadow-sm';
+        } else {
+          btnClass = isDeficit
+            ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
+            : 'bg-blue-50/70 text-blue-900 border-blue-200 hover:bg-blue-100';
+        }
+
+        const tag = !month.hasData
+          ? '<span class="text-[10px] opacity-75 ml-0.5">없음</span>'
+          : (month.isFirstMonth ? '<span class="text-[10px] opacity-90 ml-0.5">·시작</span>' : '');
+
+        return `
+          <button
+            type="button"
+            onclick="selectMonth(${globalIndex})"
+            class="px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap transition cursor-pointer shrink-0 ${btnClass}"
+          >
+            ${month.shortLabel}${tag}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSavingsSection() {
+      const m = appState.months[appState.selectedMonthIndex];
+      if (!m) return;
+
+      const emptyStateEl = document.getElementById('empty-month-state');
+      const activeContentEl = document.getElementById('active-month-content');
+      const cardEl = document.getElementById('savings-card');
+      const tabPillEl = document.getElementById('savings-tab-pill');
+      const titleEl = document.getElementById('savings-title');
+      const syncMonthLabel = document.getElementById('sync-target-month-label');
+
+      if (syncMonthLabel) {
+        syncMonthLabel.textContent = m.fullLabel;
+      }
+
+      if (!m.hasData) {
+        if (emptyStateEl) emptyStateEl.classList.remove('hidden');
+        if (activeContentEl) activeContentEl.classList.add('hidden');
+        const emptyTitle = document.getElementById('empty-month-title');
+        if (emptyTitle) emptyTitle.textContent = `${m.fullLabel}은 기록된 데이터가 없습니다`;
+        const firstMonthObj = appState.months.find(x => x.isFirstMonth) || appState.months[appState.months.length - 1];
+        const firstHint = document.getElementById('first-month-name-hint');
+        if (firstHint && firstMonthObj) firstHint.textContent = firstMonthObj.fullLabel;
+
+        if (cardEl) {
+          cardEl.className = 'theme-transition rounded-3xl bg-white border-2 border-slate-200 shadow-lg shadow-slate-900/5 p-5 sm:p-7';
+        }
+        if (tabPillEl) {
+          tabPillEl.className = 'theme-transition px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-slate-600 text-white tracking-wide shadow-sm';
+        }
+        if (titleEl) {
+          titleEl.className = 'theme-transition text-xl sm:text-2xl font-extrabold text-slate-800';
+          titleEl.textContent = `${m.fullLabel} 저축 기록 (미입력)`;
+        }
+        return;
+      }
+
+      if (emptyStateEl) emptyStateEl.classList.add('hidden');
+      if (activeContentEl) activeContentEl.classList.remove('hidden');
+
+      const target = Number(m.targetSavings) || 0;
+      const actual = Number(m.actualSavings) || 0;
+      const total = Number(m.totalAssets) || 0;
+
+      // 입력칸 동기화 (포커스 중이 아닐 때만 덮어쓰기)
+      const targetInput = document.getElementById('input-target-savings');
+      const actualInput = document.getElementById('input-actual-savings');
+      const totalInput = document.getElementById('input-total-assets');
+
+      if (targetInput && document.activeElement !== targetInput) {
+        targetInput.value = target > 0 ? formatNumberWithCommas(target) : '';
+      }
+      if (actualInput && document.activeElement !== actualInput) {
+        actualInput.value = actual > 0 ? formatNumberWithCommas(actual) : '';
+      }
+      if (totalInput && document.activeElement !== totalInput) {
+        totalInput.value = total > 0 ? formatNumberWithCommas(total) : '';
+      }
+
+      const koreanTarget = document.getElementById('korean-target-savings');
+      const koreanActual = document.getElementById('korean-actual-savings');
+      const koreanTotal = document.getElementById('korean-total-assets');
+      if (koreanTarget) koreanTarget.textContent = formatKoreanCurrency(target);
+      if (koreanActual) koreanActual.textContent = formatKoreanCurrency(actual);
+      if (koreanTotal) koreanTotal.textContent = formatKoreanCurrency(total);
+
+      // 수식: 목표 금액보다 못 모았는지 여부 (target > 0 && actual < target)
+      const isShortfall = target > 0 && actual < target;
+      const diff = actual - target;
+      const ratePct = target > 0 ? Math.round((actual / target) * 100) : (actual > 0 ? 100 : 0);
+      const barWidth = Math.min(100, Math.max(0, ratePct));
+
+      const bannerEl = document.getElementById('savings-status-banner');
+      const iconEl = document.getElementById('savings-status-icon');
+      const headlineEl = document.getElementById('savings-status-headline');
+      const subEl = document.getElementById('savings-status-sub');
+      const diffEl = document.getElementById('savings-diff-text');
+      const boxActualEl = document.getElementById('box-actual');
+      const labelActualEl = document.getElementById('label-actual-savings');
+      const badgeActualEl = document.getElementById('badge-actual-savings');
+      const unitActualEl = document.getElementById('unit-actual-savings');
+      const rateTextEl = document.getElementById('savings-rate-text');
+      const progressBarEl = document.getElementById('savings-progress-bar');
+
+      if (titleEl) {
+        titleEl.textContent = `${m.fullLabel} 저축 목표 현황`;
+      }
+
+      if (isShortfall) {
+        // 빨간 위험 테마 적용
+        if (cardEl) cardEl.className = 'theme-transition rounded-3xl bg-red-50/40 border-2 border-red-400 shadow-lg shadow-red-900/10 p-5 sm:p-7';
+        if (tabPillEl) tabPillEl.className = 'theme-transition px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-red-600 text-white tracking-wide shadow-sm';
+        if (titleEl) titleEl.className = 'theme-transition text-xl sm:text-2xl font-extrabold text-red-900';
+        if (bannerEl) bannerEl.className = 'theme-transition mt-5 rounded-2xl px-4 py-3.5 bg-red-100/90 border border-red-300 flex flex-wrap items-center justify-between gap-3';
+        if (iconEl) {
+          iconEl.className = 'w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center font-black text-sm';
+          iconEl.textContent = '!';
+        }
+        if (headlineEl) {
+          headlineEl.className = 'font-extrabold text-sm sm:text-base text-red-900';
+          headlineEl.textContent = `목표 저축금액보다 ${formatNumberWithCommas(Math.abs(diff))}원 부족합니다!`;
+        }
+        if (subEl) {
+          subEl.className = 'text-xs text-red-700 font-semibold mt-0.5';
+          subEl.textContent = '지출 내역을 점검하고 다음 달 저축 계획을 보완해보세요.';
+        }
+        if (diffEl) {
+          diffEl.className = 'tabular-nums text-base sm:text-lg font-black text-red-600';
+          diffEl.textContent = `-${formatNumberWithCommas(Math.abs(diff))}원`;
+        }
+        if (boxActualEl) boxActualEl.className = 'theme-transition rounded-2xl p-5 bg-red-100/70 border-2 border-red-400 focus-within:border-red-600 focus-within:bg-white';
+        if (labelActualEl) labelActualEl.className = 'text-xs sm:text-sm font-extrabold text-red-900';
+        if (badgeActualEl) {
+          badgeActualEl.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-red-600 text-white';
+          badgeActualEl.textContent = '목표미달';
+        }
+        if (actualInput) actualInput.className = 'tabular-nums w-full bg-transparent text-2xl sm:text-3xl font-extrabold text-red-700 tracking-tight';
+        if (unitActualEl) unitActualEl.className = 'text-base font-bold text-red-600 shrink-0';
+        if (koreanActual) koreanActual.className = 'text-xs font-bold text-red-700 mt-1.5 tabular-nums';
+        if (rateTextEl) {
+          rateTextEl.className = 'tabular-nums font-black text-red-600';
+          rateTextEl.textContent = `${ratePct}% (미달)`;
+        }
+        if (progressBarEl) {
+          progressBarEl.className = 'theme-transition h-full bg-red-600 rounded-full';
+          progressBarEl.style.width = `${barWidth}%`;
+        }
+      } else {
+        // 기본 신뢰감 있는 파란 테마
+        if (cardEl) cardEl.className = 'theme-transition rounded-3xl bg-white border-2 border-blue-200 shadow-lg shadow-blue-900/5 p-5 sm:p-7';
+        if (tabPillEl) tabPillEl.className = 'theme-transition px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold bg-blue-700 text-white tracking-wide shadow-sm';
+        if (titleEl) titleEl.className = 'theme-transition text-xl sm:text-2xl font-extrabold text-blue-950';
+        if (bannerEl) bannerEl.className = 'theme-transition mt-5 rounded-2xl px-4 py-3.5 bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3';
+        if (iconEl) {
+          iconEl.className = 'w-7 h-7 rounded-full bg-blue-700 text-white flex items-center justify-center font-extrabold text-sm';
+          iconEl.textContent = '✓';
+        }
+        if (headlineEl) {
+          headlineEl.className = 'font-extrabold text-sm sm:text-base text-blue-900';
+          headlineEl.textContent = target === 0
+            ? (m.isFirstMonth ? '이번 달부터 자산 기록을 시작합니다!' : '한달 모을 목표 금액을 설정해주세요.')
+            : (diff > 0 ? `목표보다 ${formatNumberWithCommas(diff)}원 초과 달성했습니다!` : '한달 저축 목표 금액을 정확히 달성했습니다!');
+        }
+        if (subEl) {
+          subEl.className = 'text-xs text-blue-700 font-medium mt-0.5';
+          subEl.textContent = target === 0
+            ? '한달 모을 목표 금액과 실제 저축금액을 입력하면 달성 여부가 자동 판정됩니다.'
+            : '계획대로 꾸준히 자산이 불어나고 있습니다.';
+        }
+        if (diffEl) {
+          diffEl.className = 'tabular-nums text-base sm:text-lg font-extrabold text-blue-800';
+          diffEl.textContent = `${diff >= 0 ? '+' : ''}${formatNumberWithCommas(diff)}원`;
+        }
+        if (boxActualEl) boxActualEl.className = 'theme-transition rounded-2xl p-5 bg-blue-50/60 border-2 border-blue-200 focus-within:border-blue-600 focus-within:bg-white';
+        if (labelActualEl) labelActualEl.className = 'text-xs sm:text-sm font-bold text-blue-900';
+        if (badgeActualEl) {
+          badgeActualEl.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-blue-700 text-white';
+          badgeActualEl.textContent = target > 0 ? '목표달성' : '실적';
+        }
+        if (actualInput) actualInput.className = 'tabular-nums w-full bg-transparent text-2xl sm:text-3xl font-extrabold text-blue-800 tracking-tight';
+        if (unitActualEl) unitActualEl.className = 'text-base font-bold text-blue-700 shrink-0';
+        if (koreanActual) koreanActual.className = 'text-xs font-semibold text-blue-700 mt-1.5 tabular-nums';
+        if (rateTextEl) {
+          rateTextEl.className = 'tabular-nums font-extrabold text-blue-800';
+          rateTextEl.textContent = `${ratePct}%`;
+        }
+        if (progressBarEl) {
+          progressBarEl.className = 'theme-transition h-full bg-blue-700 rounded-full';
+          progressBarEl.style.width = `${barWidth}%`;
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * SECTION 2: 자산 추이 선 그래프 (SVG) & 호버 메모칸
+     * =========================================================================
+     */
+    function analyzeChartPoints() {
+      const windowList = getVisibleMonthsWindow();
+      let prevRecordedAssets = null;
+
+      return windowList.map(({ month, globalIndex }, slotIdx) => {
+        if (!month.hasData) {
+          return {
+            month,
+            globalIndex,
+            slotIdx,
+            hasData: false,
+            isDropOrFlat: false,
+            diffFromPrev: 0
+          };
+        }
+
+        const currentVal = Number(month.totalAssets) || 0;
+        let isDropOrFlat = false;
+        let diffFromPrev = 0;
+
+        if (prevRecordedAssets !== null) {
+          diffFromPrev = currentVal - prevRecordedAssets;
+          if (diffFromPrev <= 0) {
+            isDropOrFlat = true;
+          }
+        }
+        prevRecordedAssets = currentVal;
+
+        return {
+          month,
+          globalIndex,
+          slotIdx,
+          hasData: true,
+          value: currentVal,
+          isDropOrFlat,
+          diffFromPrev
+        };
+      });
+    }
+
+    function openMemoPopover(monthId, anchorX, anchorY) {
+      if (memoCloseTimer) {
+        clearTimeout(memoCloseTimer);
+        memoCloseTimer = null;
+      }
+
+      const analyzed = analyzeChartPoints();
+      const targetPt = analyzed.find(p => p.month.id === monthId);
+      if (!targetPt || !targetPt.hasData) return;
+
+      activeMemoMonthId = monthId;
+
+      const popover = document.getElementById('hover-memo-popover');
+      const wrapper = document.getElementById('chart-wrapper');
+      const badgeIcon = document.getElementById('memo-badge-icon');
+      const monthLabel = document.getElementById('memo-month-label');
+      const diffPill = document.getElementById('memo-diff-pill');
+      const promptLabel = document.getElementById('memo-prompt-label');
+      const textarea = document.getElementById('memo-textarea');
+
+      if (!popover || !wrapper) return;
+
+      monthLabel.textContent = targetPt.month.fullLabel;
+
+      if (targetPt.isDropOrFlat) {
+        popover.className = 'opacity-100 pointer-events-auto scale-100 transition-all duration-200 ease-out absolute z-20 w-72 sm:w-80 rounded-2xl bg-white shadow-2xl border-2 border-red-300 p-4';
+        badgeIcon.className = 'w-5 h-5 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center';
+        badgeIcon.textContent = '!';
+        diffPill.className = 'text-xs font-extrabold px-2 py-0.5 rounded-md bg-red-50 text-red-600 tabular-nums';
+        diffPill.textContent = targetPt.diffFromPrev === 0
+          ? '전월 대비 보합 (0원)'
+          : `전월 대비 -${formatNumberWithCommas(Math.abs(targetPt.diffFromPrev))}원`;
+        promptLabel.className = 'block text-xs font-bold text-red-700 mb-1.5';
+        promptLabel.textContent = '자산 감소 / 보합 사유 메모';
+      } else {
+        popover.className = 'opacity-100 pointer-events-auto scale-100 transition-all duration-200 ease-out absolute z-20 w-72 sm:w-80 rounded-2xl bg-white shadow-2xl border-2 border-blue-200 p-4';
+        badgeIcon.className = 'w-5 h-5 rounded-full bg-blue-700 text-white text-xs font-black flex items-center justify-center';
+        badgeIcon.textContent = '✓';
+        diffPill.className = 'text-xs font-extrabold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 tabular-nums';
+        diffPill.textContent = targetPt.diffFromPrev > 0
+          ? `전월 대비 +${formatNumberWithCommas(targetPt.diffFromPrev)}원`
+          : `자산 ${formatKoreanCurrency(targetPt.value)}`;
+        promptLabel.className = 'block text-xs font-bold text-blue-800 mb-1.5';
+        promptLabel.textContent = `${targetPt.month.fullLabel} 자산 메모`;
+      }
+
+      textarea.value = targetPt.month.memo || '';
+
+      // 위치 계산 (컨테이너 경계 내 클램핑)
+      const wrapRect = wrapper.getBoundingClientRect();
+      const popWidth = Math.min(320, wrapRect.width - 24);
+      let left = anchorX - popWidth / 2;
+      left = Math.max(12, Math.min(wrapRect.width - popWidth - 12, left));
+      let top = anchorY + 18;
+      if (top + 190 > wrapRect.height) {
+        top = Math.max(12, anchorY - 195);
+      }
+
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    }
+
+    function scheduleCloseMemoPopover() {
+      if (memoCloseTimer) clearTimeout(memoCloseTimer);
+      memoCloseTimer = setTimeout(() => {
+        const textarea = document.getElementById('memo-textarea');
+        if (textarea && document.activeElement === textarea) return;
+        closeMemoPopover(false);
+      }, 280);
+    }
+
+    function closeMemoPopover(force) {
+      const popover = document.getElementById('hover-memo-popover');
+      if (!popover) return;
+      if (!force) {
+        const textarea = document.getElementById('memo-textarea');
+        if (textarea && document.activeElement === textarea) return;
+      }
+      popover.classList.remove('opacity-100', 'pointer-events-auto', 'scale-100');
+      popover.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+      activeMemoMonthId = null;
+    }
+
+    function renderLineChart() {
+      const container = document.getElementById('svg-chart-container');
+      const summaryStrip = document.getElementById('chart-summary-strip');
+      if (!container) return;
+
+      const analyzed = analyzeChartPoints();
+      const recordedPoints = analyzed.filter(p => p.hasData);
+
+      const width = Math.max(320, container.clientWidth || 860);
+      const height = Math.max(240, container.clientHeight || 272);
+      const padLeft = 58;
+      const padRight = 24;
+      const padTop = 34;
+      const padBottom = 38;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const values = recordedPoints.map(p => p.value);
+      let maxVal = values.length > 0 ? Math.max(...values) : 10000000;
+      let minVal = values.length > 0 ? Math.min(...values) : 0;
+
+      if (maxVal === minVal) {
+        if (maxVal === 0) {
+          maxVal = 10000000;
+          minVal = 0;
+        } else {
+          minVal = Math.max(0, Math.floor(maxVal * 0.8));
+          maxVal = Math.ceil(maxVal * 1.2);
+        }
+      } else {
+        const span = maxVal - minVal;
+        minVal = Math.max(0, minVal - span * 0.18);
+        maxVal = maxVal + span * 0.18;
+      }
+
+      const getX = (slotIdx) => {
+        if (analyzed.length <= 1) return padLeft + plotW / 2;
+        return padLeft + (slotIdx / (analyzed.length - 1)) * plotW;
+      };
+
+      const getY = (val) => {
+        const ratio = (val - minVal) / (maxVal - minVal || 1);
+        return padTop + plotH - ratio * plotH;
+      };
+
+      // Y축 눈금 4단계
+      const gridLines = [];
+      for (let i = 0; i <= 3; i++) {
+        const v = minVal + ((maxVal - minVal) * i) / 3;
+        const y = getY(v);
+        gridLines.push(`
+          <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="4 4" stroke-width="1" />
+          <text x="${padLeft - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="11" font-weight="700">${formatShortChartAxis(v)}</text>
+        `);
+      }
+
+      // X축 월 라벨
+      const xLabels = analyzed.map((pt) => {
+        const x = getX(pt.slotIdx);
+        const isSelected = pt.globalIndex === appState.selectedMonthIndex;
+        const fill = !pt.hasData ? '#94a3b8' : (isSelected ? '#1d4ed8' : '#334155');
+        const weight = isSelected ? '800' : '600';
+        return `
+          <text x="${x.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="${fill}" font-size="11" font-weight="${weight}">
+            ${pt.month.shortLabel}
+          </text>
+        `;
+      }).join('');
+
+      // 기록된 점들 연결 선 & 면적
+      const coords = recordedPoints.map(pt => ({
+        ...pt,
+        cx: getX(pt.slotIdx),
+        cy: getY(pt.value)
+      }));
+
+      let lineSvg = '';
+      if (coords.length >= 2) {
+        const pathD = coords.map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.cx.toFixed(1)} ${c.cy.toFixed(1)}`).join(' ');
+        const areaD = `${pathD} L ${coords[coords.length - 1].cx.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${coords[0].cx.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+        lineSvg += `
+          <defs>
+            <linearGradient id="assetAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          <path d="${areaD}" fill="url(#assetAreaGrad)" />
+          <path d="${pathD}" fill="none" stroke="#1d4ed8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        `;
+      }
+
+      // 각 데이터 포인트 (하락·보합이면 빨간 느낌표 배지, 상승/첫달이면 파란 포인트)
+      const pointsSvg = coords.map((c) => {
+        const hasMemoDot = c.month.memo && c.month.memo.trim().length > 0;
+        const valueLabel = formatShortChartAxis(c.value);
+
+        if (c.isDropOrFlat) {
+          return `
+            <g class="chart-point-group cursor-pointer" data-month-id="${c.month.id}" data-cx="${c.cx.toFixed(1)}" data-cy="${c.cy.toFixed(1)}" onclick="selectMonth(${c.globalIndex})">
+              <circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="18" fill="transparent" />
+              <circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="11" fill="#dc2626" stroke="#ffffff" stroke-width="2.5" />
+              <text x="${c.cx.toFixed(1)}" y="${(c.cy + 4).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">!</text>
+              <text x="${c.cx.toFixed(1)}" y="${(c.cy - 16).toFixed(1)}" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="800">${valueLabel}</text>
+              ${hasMemoDot ? `<circle cx="${(c.cx + 9).toFixed(1)}" cy="${(c.cy - 9).toFixed(1)}" r="3.5" fill="#fbbf24" stroke="#ffffff" stroke-width="1" />` : ''}
+            </g>
+          `;
+        }
+
+        return `
+          <g class="chart-point-group cursor-pointer" data-month-id="${c.month.id}" data-cx="${c.cx.toFixed(1)}" data-cy="${c.cy.toFixed(1)}" onclick="selectMonth(${c.globalIndex})">
+            <circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="16" fill="transparent" />
+            <circle cx="${c.cx.toFixed(1)}" cy="${c.cy.toFixed(1)}" r="6.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="2.5" />
+            <text x="${c.cx.toFixed(1)}" y="${(c.cy - 13).toFixed(1)}" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="800">${valueLabel}</text>
+            ${hasMemoDot ? `<circle cx="${(c.cx + 7).toFixed(1)}" cy="${(c.cy - 7).toFixed(1)}" r="3" fill="#2563eb" stroke="#ffffff" stroke-width="1" />` : ''}
+          </g>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+          ${gridLines.join('')}
+          ${xLabels}
+          ${lineSvg}
+          ${pointsSvg}
+        </svg>
+      `;
+
+      // 호버 및 터치 이벤트 바인딩 (마우스를 갖다대면 메모장 표시)
+      const wrapper = document.getElementById('chart-wrapper');
+      container.querySelectorAll('.chart-point-group').forEach((groupEl) => {
+        const monthId = groupEl.getAttribute('data-month-id');
+        const cx = parseFloat(groupEl.getAttribute('data-cx')) || 0;
+        const cy = parseFloat(groupEl.getAttribute('data-cy')) || 0;
+
+        groupEl.addEventListener('mouseenter', () => {
+          const contRect = container.getBoundingClientRect();
+          const wrapRect = wrapper ? wrapper.getBoundingClientRect() : contRect;
+          const offsetX = cx + (contRect.left - wrapRect.left);
+          const offsetY = cy + (contRect.top - wrapRect.top);
+          openMemoPopover(monthId, offsetX, offsetY);
+        });
+
+        groupEl.addEventListener('mouseleave', () => {
+          scheduleCloseMemoPopover();
+        });
+      });
+
+      // 하단 최근 1년 미니 요약 카드 렌더링
+      if (summaryStrip) {
+        summaryStrip.innerHTML = analyzed.map((pt) => {
+          const isSelected = pt.globalIndex === appState.selectedMonthIndex;
+          if (!pt.hasData) {
+            return `
+              <button
+                type="button"
+                onclick="selectMonth(${pt.globalIndex})"
+                class="text-left rounded-xl p-2.5 border transition cursor-pointer ${isSelected ? 'bg-slate-100 border-slate-400' : 'bg-slate-50/70 border-slate-100 hover:bg-slate-100'}"
+              >
+                <div class="text-[11px] font-bold text-slate-400">${pt.month.shortLabel}</div>
+                <div class="text-xs font-bold text-slate-400 mt-0.5">기록 없음</div>
+              </button>
+            `;
+          }
+
+          const cardStyle = pt.isDropOrFlat
+            ? (isSelected ? 'bg-red-50 border-red-400' : 'bg-red-50/50 border-red-200 hover:bg-red-50')
+            : (isSelected ? 'bg-blue-50 border-blue-500' : 'bg-white border-slate-200 hover:border-blue-300');
+
+          return `
+            <button
+              type="button"
+              onclick="selectMonth(${pt.globalIndex})"
+              class="text-left rounded-xl p-2.5 border transition cursor-pointer ${cardStyle}"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold ${pt.isDropOrFlat ? 'text-red-700' : 'text-blue-900'}">${pt.month.shortLabel}</span>
+                ${pt.isDropOrFlat ? '<span class="w-3.5 h-3.5 rounded-full bg-red-600 text-white text-[9px] font-black flex items-center justify-center">!</span>' : ''}
+              </div>
+              <div class="tabular-nums text-xs font-extrabold ${pt.isDropOrFlat ? 'text-red-700' : 'text-slate-900'} mt-0.5 truncate">
+                ${formatShortChartAxis(pt.value)}원
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * SECTION 3: 세부 자산 구성 탭 (청약 / 개인연금 / 개인투자 / 부동산)
+     * =========================================================================
+     */
+    function adjustCategory(category, delta) {
+      if (!appState.breakdown.hasOwnProperty(category)) return;
+      const current = Number(appState.breakdown[category]) || 0;
+      appState.breakdown[category] = Math.max(0, current + delta);
+      saveState();
+      renderBreakdownSection();
+      const autoSyncEl = document.getElementById('auto-sync-checkbox');
+      if (autoSyncEl && autoSyncEl.checked) {
+        applyBreakdownToCurrentMonth(false);
+      }
+    }
+
+    function applyBreakdownToCurrentMonth(showFeedback) {
+      const b = appState.breakdown;
+      const sum = (Number(b.subscription) || 0) + (Number(b.pension) || 0) + (Number(b.investment) || 0) + (Number(b.realestate) || 0);
+      const m = appState.months[appState.selectedMonthIndex];
+      if (!m) return;
+
+      m.hasData = true;
+      m.totalAssets = sum;
+      saveState();
+      renderMonthSelector();
+      renderSavingsSection();
+      renderLineChart();
+
+      if (showFeedback) {
+        showToast(`${m.fullLabel} 자산 총액에 ${formatNumberWithCommas(sum)}원이 반영되었습니다.`);
+      }
+    }
+
+    function renderBreakdownSection() {
+      const b = appState.breakdown;
+      const categories = [
+        { key: 'subscription', color: 'bg-sky-500' },
+        { key: 'pension', color: 'bg-indigo-500' },
+        { key: 'investment', color: 'bg-blue-600' },
+        { key: 'realestate', color: 'bg-blue-900' }
+      ];
+
+      const total = categories.reduce((acc, c) => acc + (Number(b[c.key]) || 0), 0);
+
+      const grandTotalEl = document.getElementById('breakdown-grand-total');
+      const grandKoreanEl = document.getElementById('breakdown-grand-korean');
+      if (grandTotalEl) grandTotalEl.textContent = `${formatNumberWithCommas(total)}원`;
+      if (grandKoreanEl) grandKoreanEl.textContent = formatKoreanCurrency(total);
+
+      categories.forEach((c) => {
+        const val = Number(b[c.key]) || 0;
+        const pct = total > 0 ? ((val / total) * 100).toFixed(1).replace(/\.0$/, '') + '%' : '0%';
+        const inputEl = document.getElementById(`asset-${c.key}`);
+        const pctEl = document.getElementById(`pct-${c.key}`);
+        const koreanEl = document.getElementById(`korean-${c.key}`);
+
+        if (inputEl && document.activeElement !== inputEl) {
+          inputEl.value = val > 0 ? formatNumberWithCommas(val) : '';
+        }
+        if (pctEl) pctEl.textContent = pct;
+        if (koreanEl) koreanEl.textContent = formatKoreanCurrency(val);
+      });
+
+      const barEl = document.getElementById('breakdown-stacked-bar');
+      if (barEl) {
+        if (total === 0) {
+          barEl.innerHTML = '<div class="w-full h-full bg-slate-200"></div>';
+        } else {
+          barEl.innerHTML = categories.map((c) => {
+            const val = Number(b[c.key]) || 0;
+            const widthPct = (val / total) * 100;
+            if (widthPct <= 0) return '';
+            return `<div class="${c.color} h-full transition-all duration-300" style="width: ${widthPct}%"></div>`;
+          }).join('');
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * SECTION 4: 개별 자산 포트폴리오 세부항목 (숨김 처리 + 안전·위험자산 그래프)
+     * =========================================================================
+     */
+    function togglePortfolioDetailsVisibility() {
+      appState.detailsHidden = !appState.detailsHidden;
+      saveState();
+      renderPortfolioDetailsSection();
+      showToast(appState.detailsHidden ? '개별 자산 세부항목이 숨김 처리되었습니다.' : '개별 자산 세부항목이 표시됩니다.');
+    }
+
+    function toggleAutoSyncDetails(checked) {
+      appState.autoSyncDetails = Boolean(checked);
+      saveState();
+      if (appState.autoSyncDetails && appState.detailItems.length > 0) {
+        syncDetailItemsToBreakdown(true);
+      }
+    }
+
+    function setDetailFilter(filterKey) {
+      appState.detailFilter = filterKey;
+      saveState();
+      renderPortfolioDetailsSection();
+    }
+
+    function handleNewDetailCategoryChange(categoryVal) {
+      const riskSelect = document.getElementById('new-detail-risk');
+      if (!riskSelect) return;
+      if (categoryVal === 'subscription') {
+        riskSelect.value = 'safe';
+      } else if (categoryVal === 'investment') {
+        riskSelect.value = 'risk';
+      }
+      updateNewDetailRiskSelectStyle();
+    }
+
+    function updateNewDetailRiskSelectStyle() {
+      const riskSelect = document.getElementById('new-detail-risk');
+      if (!riskSelect) return;
+      if (riskSelect.value === 'safe') {
+        riskSelect.className = 'w-full h-11 px-2.5 rounded-xl bg-white border border-blue-200 focus:border-blue-600 text-xs sm:text-sm font-extrabold text-blue-800';
+      } else {
+        riskSelect.className = 'w-full h-11 px-2.5 rounded-xl bg-white border border-red-200 focus:border-red-600 text-xs sm:text-sm font-extrabold text-red-600';
+      }
+    }
+
+    function syncDetailItemsToBreakdown(shouldSave) {
+      const sums = {
+        subscription: 0,
+        pension: 0,
+        investment: 0,
+        realestate: 0
+      };
+      appState.detailItems.forEach((it) => {
+        if (sums.hasOwnProperty(it.category)) {
+          sums[it.category] += Number(it.amount) || 0;
+        }
+      });
+
+      appState.breakdown = { ...sums };
+      if (shouldSave) saveState();
+      renderBreakdownSection();
+      renderPortfolioDetailsSection();
+
+      const autoSyncMonthEl = document.getElementById('auto-sync-checkbox');
+      if (autoSyncMonthEl && autoSyncMonthEl.checked) {
+        applyBreakdownToCurrentMonth(false);
+      }
+    }
+
+    function addPortfolioDetailItem(event) {
+      if (event) event.preventDefault();
+      const catEl = document.getElementById('new-detail-category');
+      const riskEl = document.getElementById('new-detail-risk');
+      const nameEl = document.getElementById('new-detail-name');
+      const amountEl = document.getElementById('new-detail-amount');
+      const noteEl = document.getElementById('new-detail-note');
+
+      const category = catEl ? catEl.value : 'investment';
+      const riskType = riskEl && riskEl.value === 'safe' ? 'safe' : 'risk';
+      const name = nameEl ? nameEl.value.trim() : '';
+      const amount = amountEl ? parseNumericInput(amountEl.value) : 0;
+      const note = noteEl ? noteEl.value.trim() : '';
+
+      if (!name) {
+        showToast('세부 항목명을 입력해주세요.');
+        if (nameEl) nameEl.focus();
+        return;
+      }
+
+      appState.detailItems.push({
+        id: `detail_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        category,
+        riskType,
+        name,
+        amount,
+        note
+      });
+
+      if (nameEl) nameEl.value = '';
+      if (amountEl) amountEl.value = '';
+      if (noteEl) noteEl.value = '';
+
+      if (appState.autoSyncDetails) {
+        syncDetailItemsToBreakdown(true);
+      } else {
+        saveState();
+        renderPortfolioDetailsSection();
+      }
+      const riskText = riskType === 'safe' ? '안전자산' : '위험자산';
+      showToast(`'${name}' (${riskText}) 세부항목이 추가되었습니다.`);
+    }
+
+    function togglePortfolioDetailRiskType(itemId) {
+      const target = appState.detailItems.find(it => it.id === itemId);
+      if (!target) return;
+      target.riskType = target.riskType === 'safe' ? 'risk' : 'safe';
+      saveState();
+      renderPortfolioDetailsSection();
+      showToast(`'${target.name}' 성향이 ${target.riskType === 'safe' ? '안전자산' : '위험자산'}(으)로 변경되었습니다.`);
+    }
+
+    function updatePortfolioDetailItemAmount(itemId, rawValue) {
+      const target = appState.detailItems.find(it => it.id === itemId);
+      if (!target) return;
+      target.amount = parseNumericInput(rawValue);
+
+      if (appState.autoSyncDetails) {
+        const sums = { subscription: 0, pension: 0, investment: 0, realestate: 0 };
+        appState.detailItems.forEach(it => {
+          if (sums.hasOwnProperty(it.category)) sums[it.category] += Number(it.amount) || 0;
+        });
+        appState.breakdown = { ...sums };
+        saveState();
+        renderBreakdownSection();
+        const autoSyncMonthEl = document.getElementById('auto-sync-checkbox');
+        if (autoSyncMonthEl && autoSyncMonthEl.checked) {
+          applyBreakdownToCurrentMonth(false);
+        }
+      } else {
+        saveState();
+      }
+
+      const items = appState.detailItems;
+      const totalDetailSum = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const countPill = document.getElementById('details-count-pill');
+      if (countPill) {
+        countPill.textContent = `총 ${items.length}건 · ${formatNumberWithCommas(totalDetailSum)}원`;
+      }
+      renderRiskAllocationChart(items);
+    }
+
+    function deletePortfolioDetailItem(itemId) {
+      const idx = appState.detailItems.findIndex(it => it.id === itemId);
+      if (idx === -1) return;
+      const removed = appState.detailItems[idx];
+      appState.detailItems.splice(idx, 1);
+
+      if (appState.autoSyncDetails) {
+        syncDetailItemsToBreakdown(true);
+      } else {
+        saveState();
+        renderPortfolioDetailsSection();
+      }
+      showToast(`'${removed.name}' 항목이 삭제되었습니다.`);
+    }
+
+    function renderPortfolioDetailsSection() {
+      const bodyEl = document.getElementById('portfolio-details-body');
+      const hiddenBadge = document.getElementById('details-hidden-badge');
+      const toggleBtn = document.getElementById('btn-toggle-details');
+      const toggleLabel = document.getElementById('label-toggle-details');
+      const toggleIcon = document.getElementById('icon-toggle-details');
+      const countPill = document.getElementById('details-count-pill');
+      const autoSyncDetailsCheckbox = document.getElementById('auto-sync-details-checkbox');
+      const filterBar = document.getElementById('detail-filter-bar');
+      const listEl = document.getElementById('portfolio-details-list');
+
+      const items = Array.isArray(appState.detailItems) ? appState.detailItems : [];
+      const totalDetailSum = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+
+      if (countPill) {
+        countPill.textContent = `총 ${items.length}건 · ${formatNumberWithCommas(totalDetailSum)}원`;
+      }
+      if (autoSyncDetailsCheckbox) {
+        autoSyncDetailsCheckbox.checked = Boolean(appState.autoSyncDetails);
+      }
+
+      if (appState.detailsHidden) {
+        if (bodyEl) bodyEl.classList.add('hidden');
+        if (hiddenBadge) hiddenBadge.classList.remove('hidden');
+        if (toggleBtn) {
+          toggleBtn.className = 'px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer';
+        }
+        if (toggleLabel) toggleLabel.textContent = '세부항목 펼치기';
+        if (toggleIcon) {
+          toggleIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
+        }
+        return;
+      }
+
+      if (bodyEl) bodyEl.classList.remove('hidden');
+      if (hiddenBadge) hiddenBadge.classList.add('hidden');
+      if (toggleBtn) {
+        toggleBtn.className = 'px-4 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer';
+      }
+      if (toggleLabel) toggleLabel.textContent = '세부항목 숨기기';
+      if (toggleIcon) {
+        toggleIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />';
+      }
+
+      if (filterBar) {
+        const filters = [
+          { key: 'all', label: `전체 (${items.length})` },
+          { key: 'subscription', label: `청약 (${items.filter(x => x.category === 'subscription').length})` },
+          { key: 'pension', label: `개인연금 (${items.filter(x => x.category === 'pension').length})` },
+          { key: 'investment', label: `개인투자 (${items.filter(x => x.category === 'investment').length})` },
+          { key: 'realestate', label: `부동산 (${items.filter(x => x.category === 'realestate').length})` }
+        ];
+        filterBar.innerHTML = filters.map(f => {
+          const active = appState.detailFilter === f.key;
+          return `
+            <button
+              type="button"
+              onclick="setDetailFilter('${f.key}')"
+              class="px-3 py-1.5 rounded-xl text-xs font-extrabold border whitespace-nowrap transition cursor-pointer ${
+                active
+                  ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-800'
+              }"
+            >
+              ${f.label}
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (!listEl) return;
+      const filtered = appState.detailFilter === 'all'
+        ? items
+        : items.filter(it => it.category === appState.detailFilter);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-200 py-8 px-4 text-center">
+            <p class="text-sm font-bold text-slate-600">등록된 개별 자산 세부항목이 없습니다.</p>
+            <p class="text-xs text-slate-400 mt-1">위 입력창에서 청약·개인연금·개인투자·부동산 세부 항목을 등록해보세요.</p>
+          </div>
+        `;
+        renderRiskAllocationChart(items);
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const meta = DETAIL_CATEGORY_META[item.category] || DETAIL_CATEGORY_META.investment;
+        const val = Number(item.amount) || 0;
+        const sharePct = totalDetailSum > 0 ? ((val / totalDetailSum) * 100).toFixed(1).replace(/\.0$/, '') + '%' : '0%';
+        const isSafe = item.riskType === 'safe';
+        const riskBadgeClass = isSafe
+          ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
+          : 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100';
+        const riskLabel = isSafe ? '안전자산' : '위험자산';
+
+        return `
+          <div class="rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200 hover:border-blue-300 p-3.5 sm:px-4 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-2.5 min-w-0 flex-wrap sm:flex-nowrap">
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border shrink-0 flex items-center gap-1.5 ${meta.badgeClass}">
+                <span class="w-2 h-2 rounded-full ${meta.dotClass}"></span>
+                ${meta.label}
+              </span>
+              <button
+                type="button"
+                onclick="togglePortfolioDetailRiskType('${item.id}')"
+                title="클릭하여 안전자산 / 위험자산 전환"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border shrink-0 transition cursor-pointer ${riskBadgeClass}"
+              >
+                ${riskLabel} ⇄
+              </button>
+              <div class="min-w-0">
+                <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                  ${escapeHtml(item.name)}
+                </div>
+                ${item.note ? `<p class="text-xs text-slate-500 font-medium truncate mt-0.5">${escapeHtml(item.note)}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <div class="text-left sm:text-right">
+                <div class="flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 focus-within:border-blue-600">
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    value="${val > 0 ? formatNumberWithCommas(val) : '0'}"
+                    oninput="this.value = formatNumberWithCommas(parseNumericInput(this.value)); updatePortfolioDetailItemAmount('${item.id}', this.value)"
+                    class="tabular-nums w-28 sm:w-32 text-right text-sm sm:text-base font-extrabold text-blue-950 bg-transparent"
+                    aria-label="${escapeHtml(item.name)} 금액"
+                  />
+                  <span class="text-xs font-bold text-slate-500">원</span>
+                </div>
+                <div class="text-[11px] font-bold text-blue-700 mt-0.5 tabular-nums">
+                  ${formatKoreanCurrency(val)} · 비중 ${sharePct}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="deletePortfolioDetailItem('${item.id}')"
+                title="항목 삭제"
+                class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderRiskAllocationChart(items);
+    }
+
+    function renderRiskAllocationChart(items) {
+      const safeItems = items.filter(it => it.riskType === 'safe');
+      const riskItems = items.filter(it => it.riskType !== 'safe');
+
+      const safeTotal = safeItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const riskTotal = riskItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const grandTotal = safeTotal + riskTotal;
+
+      const safePctRaw = grandTotal > 0 ? (safeTotal / grandTotal) * 100 : 0;
+      const riskPctRaw = grandTotal > 0 ? (riskTotal / grandTotal) * 100 : 0;
+
+      const safePctText = safePctRaw.toFixed(1).replace(/\.0$/, '') + '%';
+      const riskPctText = riskPctRaw.toFixed(1).replace(/\.0$/, '') + '%';
+
+      const circumference = 2 * Math.PI * 58;
+      const safeLength = (safePctRaw / 100) * circumference;
+      const riskLength = (riskPctRaw / 100) * circumference;
+
+      const safeArc = document.getElementById('risk-donut-safe-arc');
+      const riskArc = document.getElementById('risk-donut-risk-arc');
+      if (safeArc) {
+        safeArc.setAttribute('stroke-dasharray', `${safeLength.toFixed(2)} ${circumference.toFixed(2)}`);
+        safeArc.setAttribute('stroke-dashoffset', '0');
+      }
+      if (riskArc) {
+        riskArc.setAttribute('stroke-dasharray', `${riskLength.toFixed(2)} ${circumference.toFixed(2)}`);
+        riskArc.setAttribute('stroke-dashoffset', `${(-safeLength).toFixed(2)}`);
+      }
+
+      const centerPctEl = document.getElementById('risk-donut-center-pct');
+      const centerSubEl = document.getElementById('risk-donut-center-sub');
+      if (centerPctEl) centerPctEl.textContent = safePctText;
+      if (centerSubEl) centerSubEl.textContent = `위험 ${riskPctText}`;
+
+      const barSafeLabel = document.getElementById('risk-bar-safe-label');
+      const barRiskLabel = document.getElementById('risk-bar-risk-label');
+      const barSafeFill = document.getElementById('risk-bar-safe-fill');
+      const barRiskFill = document.getElementById('risk-bar-risk-fill');
+
+      if (barSafeLabel) barSafeLabel.textContent = `안전자산 ${safePctText}`;
+      if (barRiskLabel) barRiskLabel.textContent = `위험자산 ${riskPctText}`;
+      if (barSafeFill) barSafeFill.style.width = `${safePctRaw}%`;
+      if (barRiskFill) barRiskFill.style.width = `${riskPctRaw}%`;
+
+      const safePctBadge = document.getElementById('risk-safe-pct-badge');
+      const safeAmountEl = document.getElementById('risk-safe-amount');
+      const safeKoreanEl = document.getElementById('risk-safe-korean');
+      const safeCountEl = document.getElementById('risk-safe-count');
+
+      if (safePctBadge) safePctBadge.textContent = safePctText;
+      if (safeAmountEl) safeAmountEl.textContent = `${formatNumberWithCommas(safeTotal)}원`;
+      if (safeKoreanEl) safeKoreanEl.textContent = formatKoreanCurrency(safeTotal);
+      if (safeCountEl) safeCountEl.textContent = `${safeItems.length}개 항목`;
+
+      const riskPctBadge = document.getElementById('risk-risk-pct-badge');
+      const riskAmountEl = document.getElementById('risk-risk-amount');
+      const riskKoreanEl = document.getElementById('risk-risk-korean');
+      const riskCountEl = document.getElementById('risk-risk-count');
+
+      if (riskPctBadge) riskPctBadge.textContent = riskPctText;
+      if (riskAmountEl) riskAmountEl.textContent = `${formatNumberWithCommas(riskTotal)}원`;
+      if (riskKoreanEl) riskKoreanEl.textContent = formatKoreanCurrency(riskTotal);
+      if (riskCountEl) riskCountEl.textContent = `${riskItems.length}개 항목`;
+    }
+
+    /**
+     * =========================================================================
+     * 제미나이 채팅방 전략 토의 모달 & 브리핑 생성
+     * =========================================================================
+     */
+    function buildGeminiBriefingText(topic) {
+      const m = appState.months[appState.selectedMonthIndex] || appState.months[appState.months.length - 1];
+      const b = appState.breakdown;
+      const catNames = {
+        subscription: '청약',
+        pension: '개인연금',
+        investment: '개인투자',
+        realestate: '부동산'
+      };
+      const breakdownTotal = (Number(b.subscription) || 0) + (Number(b.pension) || 0) + (Number(b.investment) || 0) + (Number(b.realestate) || 0);
+
+      const catSummary = Object.keys(catNames).map(k => {
+        const val = Number(b[k]) || 0;
+        const pct = breakdownTotal > 0 ? ((val / breakdownTotal) * 100).toFixed(1) : '0';
+        return `  - ${catNames[k]}: ${val.toLocaleString('ko-KR')}원 (${pct}%)`;
+      }).join('\n');
+
+      const detailItems = Array.isArray(appState.detailItems) ? appState.detailItems : [];
+      const safeSum = detailItems.filter(it => it.riskType === 'safe').reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const riskSum = detailItems.filter(it => it.riskType === 'risk').reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const riskRatioTotal = safeSum + riskSum;
+      const riskSummaryLine = riskRatioTotal > 0
+        ? `\n  [성향 비중] 안전자산 ${safeSum.toLocaleString('ko-KR')}원 (${((safeSum / riskRatioTotal) * 100).toFixed(1)}%) / 위험자산 ${riskSum.toLocaleString('ko-KR')}원 (${((riskSum / riskRatioTotal) * 100).toFixed(1)}%)`
+        : '';
+
+      const detailLines = detailItems.length > 0
+        ? '\n  [개별 세부항목 내역]\n' + detailItems.map(it => {
+            const noteStr = it.note && it.note.trim() ? ` (${it.note.trim()})` : '';
+            const riskLabel = it.riskType === 'safe' ? '안전자산' : '위험자산';
+            return `  · [${catNames[it.category] || '기타'}/${riskLabel}] ${it.name}: ${(Number(it.amount) || 0).toLocaleString('ko-KR')}원${noteStr}`;
+          }).join('\n') + riskSummaryLine
+        : '';
+
+      const recorded = appState.months.filter(x => x.hasData);
+      const trendLines = recorded.map(x => {
+        const memoPart = x.memo && x.memo.trim() ? ` | 메모: ${x.memo.trim()}` : '';
+        return `  - ${x.fullLabel}: 총자산 ${(Number(x.totalAssets) || 0).toLocaleString('ko-KR')}원 (목표저축 ${(Number(x.targetSavings) || 0).toLocaleString('ko-KR')}원 / 실제 ${(Number(x.actualSavings) || 0).toLocaleString('ko-KR')}원)${memoPart}`;
+      }).join('\n');
+
+      const topicQuestionMap = {
+        comprehensive: '현재 나의 자산 배분 비중과 안전·위험자산 비율, 월간 저축 흐름을 분석하고 앞으로 1년간 자산을 효율적으로 불리기 위한 핵심 전략을 제안해줘.',
+        savings: '현재 월간 목표 저축액과 실제 저축 실적을 바탕으로, 목표 달성률을 안정적으로 높이기 위한 현금흐름 관리 및 저축 로드맵을 같이 세워보자.',
+        risk: '자산 추이에서 하락·보합했던 구간과 현재 위험자산 비중을 점검하고, 방어력과 수익성을 함께 높일 수 있는 리밸런싱 전략을 토의해보자.'
+      };
+
+      return `[내 자산 현황 브리핑 — ${m.fullLabel} 기준]
+1. 이번 달 저축 현황
+  - 한달 목표 저축액: ${(Number(m.targetSavings) || 0).toLocaleString('ko-KR')}원
+  - 실제 저축금액: ${(Number(m.actualSavings) || 0).toLocaleString('ko-KR')}원
+  - 해당 월 자산 총액: ${(Number(m.totalAssets) || 0).toLocaleString('ko-KR')}원
+
+2. 세부 자산 포트폴리오 (총 합산: ${breakdownTotal.toLocaleString('ko-KR')}원)
+${catSummary}${detailLines}
+
+3. 누적 월별 자산 추이
+${trendLines}
+
+[전략 토의 요청]
+${topicQuestionMap[topic] || topicQuestionMap.comprehensive}`;
+    }
+
+    function copyBriefingToClipboard(silent) {
+      const textarea = document.getElementById('gemini-briefing-textarea');
+      if (!textarea) return;
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      try {
+        document.execCommand('copy');
+        if (!silent) {
+          showToast('현재 자산 브리핑이 클립보드에 복사되었습니다. 왼쪽 채팅창에 붙여넣어주세요!');
+        }
+      } catch (e) {
+        if (!silent) {
+          showToast('브리핑 텍스트를 선택해 복사해주세요.');
+        }
+      }
+    }
+
+    function openGeminiDiscussModal(topic) {
+      const modal = document.getElementById('gemini-discuss-modal');
+      const textarea = document.getElementById('gemini-briefing-textarea');
+      const previewBox = document.getElementById('quick-ai-preview-box');
+      if (!modal || !textarea) return;
+
+      const activeTopic = topic || 'comprehensive';
+      ['comprehensive', 'savings', 'risk'].forEach((t) => {
+        const btn = document.getElementById(`topic-btn-${t}`);
+        if (!btn) return;
+        if (t === activeTopic) {
+          btn.className = 'topic-chip px-3 py-1.5 rounded-xl text-xs font-extrabold bg-blue-700 text-white border border-blue-700 transition cursor-pointer';
+        } else {
+          btn.className = 'topic-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer';
+        }
+      });
+
+      textarea.value = buildGeminiBriefingText(activeTopic);
+      if (previewBox) previewBox.classList.add('hidden');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      copyBriefingToClipboard(true);
+    }
+
+    function closeGeminiDiscussModal() {
+      const modal = document.getElementById('gemini-discuss-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function runQuickGeminiPreview() {
+      const previewBox = document.getElementById('quick-ai-preview-box');
+      const previewContent = document.getElementById('quick-ai-preview-content');
+      if (!previewBox || !previewContent) return;
+
+      const m = appState.months[appState.selectedMonthIndex] || appState.months[appState.months.length - 1];
+      const target = Number(m.targetSavings) || 0;
+      const actual = Number(m.actualSavings) || 0;
+      const items = appState.detailItems || [];
+      const safeSum = items.filter(it => it.riskType === 'safe').reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const riskSum = items.filter(it => it.riskType !== 'safe').reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const totalRiskBase = safeSum + riskSum;
+
+      const lines = [];
+      if (target > 0 && actual < target) {
+        lines.push(`• [저축 경고] 이번 달 목표 대비 ${(target - actual).toLocaleString('ko-KR')}원 부족합니다. 고정비 자동이체일 직후 선저축 비율을 먼저 확보해보세요.`);
+      } else if (target > 0) {
+        lines.push(`• [저축 양호] 월간 목표 저축액을 달성했습니다! 초과 저축분은 연금저축·IRP 세액공제 한도나 우량 지수 ETF로 배분하는 전략이 유효합니다.`);
+      } else {
+        lines.push(`• [목표 설정] 먼저 이번 달 한달 목표 저축금액을 입력하시면 달성률 기반 현금흐름 전략을 정밀하게 세울 수 있습니다.`);
+      }
+
+      if (totalRiskBase > 0) {
+        const riskPct = ((riskSum / totalRiskBase) * 100).toFixed(1);
+        lines.push(`• [성향 진단] 현재 세부항목 기준 위험자산 비중은 ${riskPct}%입니다. 변동성 장세에 대비해 비상금·청약 등 안전자산 버퍼를 함께 점검해보세요.`);
+      } else {
+        lines.push(`• [포트폴리오] 하단 세부항목에 보유 계좌와 안전·위험자산 구분을 등록하면 비중 기반 리밸런싱 진단을 바로 받아보실 수 있습니다.`);
+      }
+
+      previewContent.textContent = lines.join('\n');
+      previewBox.classList.remove('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 전체 렌더링 & 이벤트 리스너 바인딩
+     * =========================================================================
+     */
+    function renderAll() {
+      renderMonthSelector();
+      renderSavingsSection();
+      renderLineChart();
+      renderBreakdownSection();
+      renderPortfolioDetailsSection();
+    }
+
+    function bindInputEvents() {
+      // 1. 한달 모을 목표 금액
+      const targetInput = document.getElementById('input-target-savings');
+      if (targetInput) {
+        targetInput.addEventListener('input', (e) => {
+          const val = parseNumericInput(e.target.value);
+          e.target.value = val > 0 ? formatNumberWithCommas(val) : '';
+          const m = appState.months[appState.selectedMonthIndex];
+          if (m) {
+            m.hasData = true;
+            m.targetSavings = val;
+            saveState();
+            renderMonthSelector();
+            renderSavingsSection();
+          }
+        });
+      }
+
+      // 2. 실제 저축금액
+      const actualInput = document.getElementById('input-actual-savings');
+      if (actualInput) {
+        actualInput.addEventListener('input', (e) => {
+          const val = parseNumericInput(e.target.value);
+          e.target.value = val > 0 ? formatNumberWithCommas(val) : '';
+          const m = appState.months[appState.selectedMonthIndex];
+          if (m) {
+            m.hasData = true;
+            m.actualSavings = val;
+            saveState();
+            renderMonthSelector();
+            renderSavingsSection();
+          }
+        });
+      }
+
+      // 3. 해당 월 자산 총액
+      const totalInput = document.getElementById('input-total-assets');
+      if (totalInput) {
+        totalInput.addEventListener('input', (e) => {
+          const val = parseNumericInput(e.target.value);
+          e.target.value = val > 0 ? formatNumberWithCommas(val) : '';
+          const m = appState.months[appState.selectedMonthIndex];
+          if (m) {
+            m.hasData = true;
+            m.totalAssets = val;
+            saveState();
+            renderMonthSelector();
+            renderSavingsSection();
+            renderLineChart();
+          }
+        });
+      }
+
+      // 4. 그래프 호버 메모장 입력 및 마우스 유지
+      const memoPopover = document.getElementById('hover-memo-popover');
+      const memoTextarea = document.getElementById('memo-textarea');
+      if (memoPopover) {
+        memoPopover.addEventListener('mouseenter', () => {
+          if (memoCloseTimer) {
+            clearTimeout(memoCloseTimer);
+            memoCloseTimer = null;
+          }
+        });
+        memoPopover.addEventListener('mouseleave', () => {
+          scheduleCloseMemoPopover();
+        });
+      }
+      if (memoTextarea) {
+        memoTextarea.addEventListener('input', (e) => {
+          if (!activeMemoMonthId) return;
+          const m = appState.months.find(x => x.id === activeMemoMonthId);
+          if (m) {
+            m.memo = e.target.value;
+            saveState();
+            renderLineChart();
+          }
+        });
+        memoTextarea.addEventListener('blur', () => {
+          scheduleCloseMemoPopover();
+        });
+      }
+
+      // 5. 세부 자산 4대 항목 입력
+      document.querySelectorAll('.asset-detail-input').forEach((inputEl) => {
+        inputEl.addEventListener('input', (e) => {
+          const cat = e.target.getAttribute('data-category');
+          const val = parseNumericInput(e.target.value);
+          e.target.value = val > 0 ? formatNumberWithCommas(val) : '';
+          if (cat && appState.breakdown.hasOwnProperty(cat)) {
+            appState.breakdown[cat] = val;
+            saveState();
+            renderBreakdownSection();
+            const autoSyncEl = document.getElementById('auto-sync-checkbox');
+            if (autoSyncEl && autoSyncEl.checked) {
+              applyBreakdownToCurrentMonth(false);
+            }
+          }
+        });
+      });
+
+      // 6. 새 세부항목 추가 금액 천단위 콤마 & 성향 셀렉트 스타일 연동
+      const newDetailAmountInput = document.getElementById('new-detail-amount');
+      if (newDetailAmountInput) {
+        newDetailAmountInput.addEventListener('input', (e) => {
+          const val = parseNumericInput(e.target.value);
+          e.target.value = val > 0 ? formatNumberWithCommas(val) : '';
+        });
+      }
+
+      const newDetailRiskSelect = document.getElementById('new-detail-risk');
+      if (newDetailRiskSelect) {
+        newDetailRiskSelect.addEventListener('change', updateNewDetailRiskSelectStyle);
+        updateNewDetailRiskSelectStyle();
+      }
+
+      // 7. 창 크기 변경 시 그래프 반응형 재렌더링
+      window.addEventListener('resize', () => {
+        renderLineChart();
+      });
+    }
+
+    async function initApp() {
+      if (isAppInitialized) return;
+      isAppInitialized = true;
+      await loadState();
+      bindInputEvents();
+      renderAll();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.onload = initApp;
+  </script>
+</body>
+</html>
